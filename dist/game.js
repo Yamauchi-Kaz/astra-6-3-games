@@ -253,7 +253,7 @@ function pause(){
 }
 function finish(win){
  state=win?'win':'dead';record=max(record,score);try{localStorage.kasumiBest=record}catch{}
- $('title').textContent=win?'やった！':'おしい！';$('sub').textContent=(win?'おにを たおしたよ！':Math.floor(dist)+'メートル はしったよ！')+'\n'+score.toLocaleString()+'てん'
+ $('title').textContent=win?'やった！':'おしい！';$('sub').textContent=(win?'おにを たおしたよ！':Math.floor(dist)+'メートル すべったよ！')+'\n'+score.toLocaleString()+'てん'
  $('label').textContent='もういちど';ui()
  if(win){burst(0,5,-12,gold,100);for(let f of [440,554,659,880])note(f,1.7)}else note(210,1,.17,42)
 }
@@ -308,7 +308,7 @@ function play(dt){
  if(notice<=0)$('msg').textContent=''
  if(old<74&&dist>=74)say(touch?'「きる」で おにを たおそう！':'「J」で おにを たおそう！',2)
  if(old<155&&dist>=155)say(touch?'あかい さくは とびこえよう！':'「↑」で さくを とびこえよう！',2)
- if(old<610&&dist>=610)say('ゆうやけの うみだよ！')
+ if(old<610&&dist>=610)say('ゆうやけの みずべだよ！')
  if(old<1160&&dist>=1160)say('おおきな おにが きた！',2)
  if(old<1210&&dist>=1210)say('ひのたまを きって はねかえそう！',3)
  while(next<dist+108&&next<1130)generate()
@@ -347,7 +347,7 @@ function play(dt){
  if(remove){scene.remove(a.m);objects.splice(i,1)}
  }
  $('cue').textContent=cue;$('cue').hidden=!cue; $('hp').textContent='♥'.repeat(hp)+'♡'.repeat(5-hp);$('score').textContent=score.toLocaleString()+'てん';$('chain').textContent=combo>=2?combo+'かい れんぞく！':''
- $('stage').textContent=dist>=1200?'おに　あと '+bhp+'かい':(dist<610?'あさの うみ':'ゆうやけの うみ')+'　'+Math.floor(dist)+'メートル'
+ $('stage').textContent=dist>=1200?'おに　あと '+bhp+'かい':(dist<610?'あさの みずべ':'ゆうやけの みずべ')+'　'+Math.floor(dist)+'メートル'
  $('fill').style.width=(dist>=1200?bhp/6:dist/1200)*100+'%'
 }
 function draw(){
