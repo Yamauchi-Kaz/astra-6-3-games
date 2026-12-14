@@ -226,11 +226,11 @@ function music(dt){beat-=dt;if(beat>0)return;beat+=dist>=1200?.19:.235
  if(tick%3!==1)note(f,.41,.052,f*.996,'triangle');tick++}
 let state='intro',t=0,dist=0,x=0,vx=0,y=0,vy=0,hp=5,score=0,combo=0,attack=0,cool=0,hurt=0,shake=0,notice=0,next=0,wave=0,bhp=6,volley=0,shot=0,record=0,keys={},touch=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0||innerWidth<600||innerHeight<500
 try{record=+localStorage.kasumiBest||0}catch{}
-function best(){$('best').textContent=record?'BEST   '+record.toLocaleString():''}best()
-if(touch)$('help').textContent='◀ ▶  移動　　 跳  ジャンプ　　 斬  斬撃'
+function best(){$('best').textContent=record?'いちばんの きろく　'+record.toLocaleString()+'てん':''}best()
+if(touch)$('help').textContent='◀ ▶ で うごく　　とぶ　　きる'
 function say(str,n=1.65){$('msg').textContent=str;notice=n}
 function ui(){
- let playing=state==='play'
+ let playing=state==='play';if(state!=='intro'){$('title').className='';$('title').removeAttribute('aria-label')}
  for(let id of ['hud','track','pause'])$(id).hidden=!playing
  $('cue').hidden=true; $('menu').hidden=$('help').hidden=$('veil').hidden=playing;$('pad').hidden=!playing||!touch
  if(!playing){$('msg').textContent='';keys={};best()}
@@ -242,19 +242,19 @@ function start(){
  for(let a of objects)scene.remove(a.m);objects=[]
  dist=x=vx=y=vy=score=combo=attack=cool=hurt=shake=wave=volley=tick=beat=0
  speed.value=0;hp=5;bhp=6;next=42;shot=2
- say('金の鈴を集めよう');note(440,.55,.13,880)
+ say('すずを あつめよう！');note(440,.55,.13,880)
  }
  state='play';ui()
 }
 function pause(){
  if(state==='pause')return start()
  if(state!=='play')return
- state='pause';$('title').textContent='PAUSE';$('label').textContent='再開';$('sub').textContent='鬼と火球は斬撃で。赤い柵はジャンプで越えよう。';ui()
+ state='pause';$('title').textContent='おやすみ';$('label').textContent='つづける';$('sub').textContent='おにと ひのたまは きろう！\nあかい さくは とびこえよう！';ui()
 }
 function finish(win){
  state=win?'win':'dead';record=max(record,score);try{localStorage.kasumiBest=record}catch{}
- $('title').textContent=win?'CLEAR':'RETRY';$('sub').textContent=(win?'鬼を討ち、海に朝が戻った。':'疾走距離 '+Math.floor(dist)+' m')+'　／　'+score.toLocaleString()+' 点'
- $('label').textContent='もう一度';ui()
+ $('title').textContent=win?'やった！':'おしい！';$('sub').textContent=(win?'おにを たおしたよ！':Math.floor(dist)+'メートル はしったよ！')+'\n'+score.toLocaleString()+'てん'
+ $('label').textContent='もういちど';ui()
  if(win){burst(0,5,-12,gold,100);for(let f of [440,554,659,880])note(f,1.7)}else note(210,1,.17,42)
 }
 function jump(){if(y<=0&&state==='play'){vy=13;note(220,.24,.07,670);burst(x,.1,0,white,9)}}
@@ -293,7 +293,7 @@ function generate(){
  else {spawn('demon',lane,1.35,z);if(wave>12)spawn('demon',lane===0?5:0,1.35,z)}
  wave++;next+=wave<12?39:33
 }
-function gain(n){score+=n*min(5,1+Math.floor(combo/8));combo++;if(combo%20===0&&hp<5){hp++;say('体力回復',.75)}}
+function gain(n){score+=n*min(5,1+Math.floor(combo/8));combo++;if(combo%20===0&&hp<5){hp++;say('ハートが ふえたよ！',.75)}}
 function damage(){
  if(hurt>0)return;hp--;combo=0;hurt=1.55;shake=.34;note(144,.42,.16,30,'sawtooth');burst(x,y+1,0,red);$('flash').style.opacity=1
  if(hp<=0)finish(false)
@@ -306,11 +306,11 @@ function play(dt){
  vy-=30*dt;y+=vy*dt;if(y<=0){if(vy< -8)burst(x,.1,0,white,14);y=vy=0}
  attack=max(0,attack-dt);cool-=dt;hurt-=dt;shake=max(0,shake-dt);notice-=dt
  if(notice<=0)$('msg').textContent=''
- if(old<74&&dist>=74)say(touch?'「斬」で鬼を斬れ':'J で鬼を斬れ',2)
- if(old<155&&dist>=155)say(touch?'「跳」で柵を越えろ':'SPACE で柵を越えろ',2)
- if(old<610&&dist>=610)say('弐ノ海　夕凪')
- if(old<1160&&dist>=1160)say('終ノ海　天狗襲来',2)
- if(old<1210&&dist>=1210)say('火球を斬って跳ね返せ',3)
+ if(old<74&&dist>=74)say(touch?'「きる」で おにを たおそう！':'「J」で おにを たおそう！',2)
+ if(old<155&&dist>=155)say(touch?'あかい さくは とびこえよう！':'「↑」で さくを とびこえよう！',2)
+ if(old<610&&dist>=610)say('ゆうやけの うみだよ！')
+ if(old<1160&&dist>=1160)say('おおきな おにが きた！',2)
+ if(old<1210&&dist>=1210)say('ひのたまを きって はねかえそう！',3)
  while(next<dist+108&&next<1130)generate()
  if(dist>=1200){
  shot-=dt
@@ -324,9 +324,9 @@ function play(dt){
  for(let i=objects.length-1;i>=0;i--){
  let a=objects[i],p=a.m.position,k=a.kind,dx=abs(p.x-x),remove=false
  if(p.z< -1&&p.z> -vel*.53){
- if(k==='wall'&&y<.25)cue=touch?'跳':'SPACE'
- if((k==='bolt'||k==='demon')&&dx<3.15&&!attack&&p.z> -9)cue=touch?'斬':'J'
- if(k==='stone'&&dx<2.2)cue='↔'
+ if(k==='wall'&&y<.25)cue=touch?'とぶ':'↑ とぶ'
+ if((k==='bolt'||k==='demon')&&dx<3.15&&!attack&&p.z> -9)cue=touch?'きる':'J きる'
+ if(k==='stone'&&dx<2.2)cue='↔ よける'
  }
  if(k==='back'){
  p.z-=dt*56;p.y+=(6-p.y)*dt*4;p.x+=(boss.position.x-p.x)*dt*5
@@ -346,8 +346,8 @@ function play(dt){
  }
  if(remove){scene.remove(a.m);objects.splice(i,1)}
  }
- $('cue').textContent=cue;$('cue').hidden=!cue; $('hp').textContent='♥'.repeat(hp)+'♡'.repeat(5-hp);$('score').textContent=String(score).padStart(7,'0');$('chain').textContent=combo>=2?combo+' COMBO   ×'+min(5,1+Math.floor(combo/8)):''
- $('stage').textContent=dist>=1200?'天狗　'+bhp+' / 6':(dist<610?'壱ノ海':'弐ノ海')+'　'+Math.floor(dist)+' m'
+ $('cue').textContent=cue;$('cue').hidden=!cue; $('hp').textContent='♥'.repeat(hp)+'♡'.repeat(5-hp);$('score').textContent=score.toLocaleString()+'てん';$('chain').textContent=combo>=2?combo+'かい れんぞく！':''
+ $('stage').textContent=dist>=1200?'おに　あと '+bhp+'かい':(dist<610?'あさの うみ':'ゆうやけの うみ')+'　'+Math.floor(dist)+'メートル'
  $('fill').style.width=(dist>=1200?bhp/6:dist/1200)*100+'%'
 }
 function draw(){
