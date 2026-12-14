@@ -227,13 +227,18 @@ function music(dt){beat-=dt;if(beat>0)return;beat+=dist>=1200?.19:.235
 let state='intro',t=0,dist=0,x=0,vx=0,y=0,vy=0,hp=5,score=0,combo=0,attack=0,cool=0,hurt=0,shake=0,notice=0,next=0,wave=0,bhp=6,volley=0,shot=0,record=0,keys={},touch=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0||innerWidth<600||innerHeight<500
 try{record=+localStorage.kasumiBest||0}catch{}
 function best(){$('best').textContent=record?'いちばんの きろく　'+record.toLocaleString()+'てん':''}best()
-if(touch)$('help').textContent='◀ ▶ で うごく　　とぶ　　きる'
+function showTouch(){
+ touch=true
+ $('help').textContent='ゆびを ひだりや みぎに すべらせよう！'
+ $('pad').hidden=state!=='play'
+}
+if(touch)showTouch()
 function say(str,n=1.65){$('msg').textContent=str;notice=n}
 function ui(){
  let playing=state==='play';if(state!=='intro'){$('title').className='';$('title').removeAttribute('aria-label')}
  for(let id of ['hud','track','pause'])$(id).hidden=!playing
  $('cue').hidden=true; $('menu').hidden=$('help').hidden=$('veil').hidden=playing;$('pad').hidden=!playing||!touch
- if(!playing){$('msg').textContent='';keys={};best()}
+ if(!playing){stopDrag();$('msg').textContent='';keys={};best()}
 }
 function start(){
  if(state==='play')return
@@ -241,7 +246,7 @@ function start(){
  if(state!=='pause'){
  for(let a of objects)scene.remove(a.m);objects=[]
  dist=x=vx=y=vy=score=combo=attack=cool=hurt=shake=wave=volley=tick=beat=0
- speed.value=0;hp=5;bhp=6;next=42;shot=2
+ $('swipe').hidden=false;speed.value=0;hp=5;bhp=6;next=42;shot=2
  say('すずを あつめよう！');note(440,.55,.13,880)
  }
  state='play';ui()
@@ -273,12 +278,44 @@ onkeydown=e=>{
 }
 onkeyup=e=>keys[e.code]=false
 onblur=()=>{keys={};if(state==='play')pause()}
-for(let id of ['left','right','jump','cut']){
- let b=$(id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[id]=true;if(id==='jump')jump();if(id==='cut')slash()}
- b.onlostpointercapture=()=>keys[id]=false
+const surface=$('world')
+let dragId=null,lastX=0,dragScale=0,dragMotion=0
+function stopDrag(){
+ const id=dragId
+ if(id!==null)vx=0
+ dragId=null
+ dragMotion=0
+ if(id!==null && surface.hasPointerCapture(id))surface.releasePointerCapture(id)
 }
-addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touch=true;$('pad').hidden=state!=='play'}})
-$('world').style.pointerEvents='auto';$('world').onpointerdown=e=>{if(e.pointerType==='mouse')slash()}
+addEventListener('pointerdown',e=>{
+ if(!touch && e.pointerType==='touch')showTouch()
+},true)
+$('jump').onpointerdown=jump
+$('cut').onpointerdown=slash
+surface.onpointerdown=e=>{
+ if(state!=='play'||dragId!==null)return
+ if(e.pointerType==='mouse'){slash();return}
+ dragId=e.pointerId
+ lastX=e.clientX
+ // A short thumb stroke reaches either edge in portrait and landscape.
+ dragScale=14/min(innerWidth*.56,innerHeight*.6,360)
+ vx=0
+ surface.setPointerCapture(dragId)
+}
+surface.onpointermove=e=>{
+ if(e.pointerId!==dragId||state!=='play')return
+ const dx=e.clientX-lastX
+ lastX=e.clientX
+ const before=x
+ x=max(-7,min(7,x+dx*dragScale))
+ dragMotion+=x-before
+ if(dx)$('swipe').hidden=true
+}
+surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>{
+ if(e.pointerId===dragId)stopDrag()
+}
+addEventListener('orientationchange',stopDrag)
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()})
 function spawn(kind,u,h,z=-100){
  let m=({orb,demon,wall,stone,bolt})[kind].clone();scene.add(m);m.position.set(u,h,z);objects.push({kind,m,h})
 }
@@ -301,8 +338,15 @@ function damage(){
 function play(dt){
  let old=dist,vel=dist<1200?19+dist*.006:26;dist+=vel*dt;speed.value+=vel*dt
  music(dt)
- let dir=Number(!!(keys.right||keys.ArrowRight||keys.KeyD))-Number(!!(keys.left||keys.ArrowLeft||keys.KeyA))
- vx+=(dir*13-vx)*(1-Math.exp(-dt*16));x=max(-7,min(7,x+vx*dt))
+ if(dragId!==null){
+  // Only the lean and wake use velocity. Finger movement already set x.
+  const lean=max(-13,min(13,dragMotion/max(dt,.001)))
+  vx+=(lean-vx)*(1-Math.exp(-dt*22))
+  dragMotion=0
+ }else{
+  const dir=Number(!!(keys.ArrowRight||keys.KeyD))-Number(!!(keys.ArrowLeft||keys.KeyA))
+  vx+=(dir*13-vx)*(1-Math.exp(-dt*16));x=max(-7,min(7,x+vx*dt))
+ }
  vy-=30*dt;y+=vy*dt;if(y<=0){if(vy< -8)burst(x,.1,0,white,14);y=vy=0}
  attack=max(0,attack-dt);cool-=dt;hurt-=dt;shake=max(0,shake-dt);notice-=dt
  if(notice<=0)$('msg').textContent=''
