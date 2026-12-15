@@ -229,7 +229,7 @@ try{record=+localStorage.kasumiBest||0}catch{}
 function best(){$('best').textContent=record?'いちばんの きろく　'+record.toLocaleString()+'てん':''}best()
 function showTouch(){
  touch=true
- $('help').textContent='ゆびを ひだりや みぎに すべらせよう！'
+ $('help').textContent='↔ なぞって うごく　２かい タップで とぶ'
  $('pad').hidden=state!=='play'
 }
 if(touch)showTouch()
@@ -238,7 +238,7 @@ function ui(){
  let playing=state==='play';if(state!=='intro'){$('title').className='';$('title').removeAttribute('aria-label')}
  for(let id of ['hud','track','pause'])$(id).hidden=!playing
  $('cue').hidden=true; $('menu').hidden=$('help').hidden=$('veil').hidden=playing;$('pad').hidden=!playing||!touch
- if(!playing){stopDrag();$('msg').textContent='';keys={};best()}
+ if(!playing){resetTouch();$('msg').textContent='';keys={};best()}
 }
 function start(){
  if(state==='play')return
@@ -280,6 +280,12 @@ onkeyup=e=>keys[e.code]=false
 onblur=()=>{keys={};if(state==='play')pause()}
 const surface=$('world')
 let dragId=null,lastX=0,dragScale=0,dragMotion=0
+let tap=null,previousTap=null
+const tapDistance=(e,p)=>Math.hypot(e.clientX-p.x,e.clientY-p.y)
+function resetTouch(){
+ tap=previousTap=null
+ stopDrag()
+}
 function stopDrag(){
  const id=dragId
  if(id!==null)vx=0
@@ -289,12 +295,20 @@ function stopDrag(){
 }
 addEventListener('pointerdown',e=>{
  if(!touch && e.pointerType==='touch')showTouch()
+ if(e.target!==surface)tap=previousTap=null
 },true)
 $('jump').onpointerdown=jump
 $('cut').onpointerdown=slash
 surface.onpointerdown=e=>{
- if(state!=='play'||dragId!==null)return
+ if(state!=='play')return
  if(e.pointerType==='mouse'){slash();return}
+ // A second finger can tap while the first steers.
+ if(tap)tap=previousTap=null
+ else if(e.pointerType==='touch'){
+  tap={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp}
+  if(previousTap && (tap.time-previousTap.time>340 || tapDistance(e,previousTap)>42))previousTap=null
+ }
+ if(dragId!==null)return
  dragId=e.pointerId
  lastX=e.clientX
  // A short thumb stroke reaches either edge in portrait and landscape.
@@ -303,6 +317,10 @@ surface.onpointerdown=e=>{
  surface.setPointerCapture(dragId)
 }
 surface.onpointermove=e=>{
+ if(tap?.id===e.pointerId){
+  if(tapDistance(e,tap)<=10)return
+  tap=previousTap=null
+ }
  if(e.pointerId!==dragId||state!=='play')return
  const dx=e.clientX-lastX
  lastX=e.clientX
@@ -311,10 +329,21 @@ surface.onpointermove=e=>{
  dragMotion+=x-before
  if(dx)$('swipe').hidden=true
 }
-surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>{
+surface.onpointerup=e=>{
+ if(tap?.id===e.pointerId){
+  const valid=state==='play' && e.timeStamp-tap.time<=250 && tapDistance(e,tap)<=10
+  if(valid && previousTap){jump();previousTap=null}
+  else previousTap=valid?{x:tap.x,y:tap.y,time:e.timeStamp}:null
+  tap=null
+ }
  if(e.pointerId===dragId)stopDrag()
 }
-addEventListener('orientationchange',stopDrag)
+surface.onpointercancel=surface.onlostpointercapture=e=>{
+ // Normal release also sends lostpointercapture after pointerup.
+ if(tap?.id===e.pointerId)tap=previousTap=null
+ if(e.pointerId===dragId)stopDrag()
+}
+addEventListener('orientationchange',resetTouch)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()})
 function spawn(kind,u,h,z=-100){
  let m=({orb,demon,wall,stone,bolt})[kind].clone();scene.add(m);m.position.set(u,h,z);objects.push({kind,m,h})
