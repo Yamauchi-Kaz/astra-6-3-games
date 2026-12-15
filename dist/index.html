@@ -34,6 +34,7 @@ h1.logo{font-size:min(8.2vw,13.5vh);margin:.18em 0 .27em;line-height:1.05;letter
 #pad button,nav button{pointer-events:auto}
 #swipe{align-self:center;background:#173354b8;color:white;border-radius:20px;padding:7px 10px;font-weight:bold;font-size:clamp(12px,3.4vw,16px);white-space:nowrap}
 @media(max-width:350px){#pad{gap:6px}#swipe{padding:6px}}
+@media(max-width:360px){#help{font-size:12px;padding:6px}}
 </style>
 <canvas id="world"></canvas><div id="veil"></div><div id="flash"></div>
 <div id="hud" hidden><div id="hp"></div><div id="score"></div><div id="chain"></div></div><div id="track" hidden><span id="stage"></span><div id="bar"><div id="fill"></div></div></div>
@@ -42,4 +43,4 @@ h1.logo{font-size:min(8.2vw,13.5vh);margin:.18em 0 .27em;line-height:1.05;letter
 <footer id="help"><span><kbd>←</kbd><kbd>→</kbd> うごく</span><span><kbd>↑</kbd> とぶ</span><span><kbd>J</kbd> きる</span></footer>
 <div id="pad" hidden><span id="swipe">↔ ゆびで なぞる</span><button id="jump">とぶ</button><button id="cut">きる</button></div>
 <nav><button id="pause" aria-label="ひとやすみ" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button><button id="sound" aria-label="おとを けす・だす"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/><path id="mute" d="M3 3l18 18" style="display:none"/></svg></button><button id="full" aria-label="がめんを おおきくする・もどす"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></nav>
-<script type=module src="./game.js?v=drag1"></script></html>
+<script type=module src="./game.js?v=tap1"></script></html>
