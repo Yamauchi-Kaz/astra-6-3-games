@@ -176,15 +176,21 @@ const arc=new T.Mesh(new T.RingGeometry(2.61,2.84,52,1,-.65,4.5),new T.MeshBasic
 let shadow=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x062141,transparent:true,opacity:.47}));shadow.rotation.x=-P/2;shadow.scale.set(.7,1.8,1);scene.add(shadow)
 let demon=group()
 function mask(g){
+ const brow=0x391931
  soft(g,0x773963,0,0,0,1.46,1.45,1)
- soft(g,0xf8697d,0,0,.29,1.34,1.36,.97)
- soft(g,plum,0,-.435,1.18,.385,.241,.14);soft(g,blush,0,-.539,1.285,.2,.12,.054)
+ soft(g,0xf25261,0,0,.29,1.34,1.36,.97)
+ soft(g,plum,0,-.478,1.139,.564,.288,.19)
+ soft(g,0xd54862,0,-.609,1.287,.263,.091,.044)
  for(let i of [-1,1]){
- spike(g,gold,i*.94,1.21,0,.39,1.65,.37,-i*.42)
- soft(g,plum,i*.52,.22,1.131,.242,.306,.16,i*.14)
- soft(g,white,i*.52-.068,.327,1.282,.074,.079,.045)
- spike(g,white,i*.24,-.38,1.32,.078,.213,.076,P+i*.21)
- soft(g,0xffacc1,i*.836,-.159,1,.191,.099,.076)
+  spike(g,gold,i*.94,1.21,0,.39,1.65,.37,-i*.42)
+  // Tilt the eye sockets and brow ridges in towards the nose.
+  soft(g,brow,i*.56,.213,1.112,.395,.237,.149,i*.31)
+  soft(g,0xffcb46,i*.555,.19,1.216,.299,.153,.068,i*.31)
+  soft(g,plum,i*.492,.175,1.274,.066,.121,.038)
+  soft(g,white,i*.492-.031,.227,1.306,.022,.024,.014)
+  soft(g,brow,i*.531,.437,1.189,.49,.107,.101,i*.43,0,i*.24)
+  soft(g,0xc23652,i*.828,-.117,1.041,.209,.067,.064,i*.31)
+  spike(g,white,i*.349,-.46,1.318,.104,.354,.098,P-i*.16)
  }
  box(g,gold,0,.91,1,.31,.31,.1,P/4);return bake(g)
 }
