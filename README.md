@@ -1,6 +1,12 @@
-# アクアスラッシュ
+# [ゲームひろば](https://yamauchi-kaz.github.io/astra-6-3-games/)
 
-[▶ アクアスラッシュで あそぶ](https://yamauchi-kaz.github.io/astra-6-3-games/)
+## [もりのリバーシ](https://yamauchi-kaz.github.io/astra-6-3-games/reversi.html)
+
+3段階の難易度と、同じ端末でのふたり対戦に対応。「ヒント」でおすすめの場所と返せる石を確認できます。
+
+## アクアスラッシュ
+
+[▶ アクアスラッシュで あそぶ](https://yamauchi-kaz.github.io/astra-6-3-games/aqua.html)
 
 さくらの はなびらが まう みずの うえを すべろう！  
 すずを あつめて、あかい さくを とびこえよう。  
@@ -30,6 +36,6 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 ## 構成
 
-- [index.html](dist/index.html) に画面と操作ボタンを定義しています。
+- [index.html](dist/index.html) は選択画面です。[アクアスラッシュ](dist/aqua.html) と [もりのリバーシ](dist/reversi.html) を開けます。
 - [game.js](dist/game.js) には3Dモデル、描画、ゲーム進行、入力、音源を実装しています。WebGL 2 が使えない環境では Canvas 2D で描画します。
 - Three.js とその RoundedBoxGeometry を同梱しています。[MIT License](dist/three-license.txt) を参照してください。

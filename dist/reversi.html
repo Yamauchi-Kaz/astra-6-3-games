@@ -1,0 +1,94 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>もりのリバーシ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#413729;background:linear-gradient(#a4e3f6,#ffffdc 70%);font: bold 16px "Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;min-height:100svh}#scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+main{width:min(94vw, max(365px, 100svh - 355px),590px);margin:auto;text-align:center;padding:14px 0 28px}
+h1{font-size:min(8vw,clamp(27px,4.6vh,41px));color:#674126;letter-spacing:.03em;margin:0;text-shadow:0 4px #fff9dd;paint-order:stroke fill;-webkit-text-stroke:7px #fff9dd}header,.row,button,.player,.actions{display:flex;align-items:center;justify-content:center}header{position:relative;margin:0 0 14px}button{font:inherit;cursor:pointer;border:none;color:inherit;background:#fffbed;box-shadow:0 4px #ba8a54,0 6px 8px #59451429;border-radius:16px;padding:11px 8px;touch-action:manipulation;gap:6px}button:active{translate:0 2px}button:disabled{cursor:default;color:#958c76}button svg{width:21px;height:21px}#help{position:absolute;right:0;border-radius:50%;width:36px;height:36px;font:bold 23px sans-serif}
+#levels{background:#346e7150;padding:4px;border-radius:25px;display:flex;margin:auto;max-width:465px}#levels button{box-shadow:none;border-radius:22px;background:none;color:#234b49;flex:1;white-space:nowrap;font-size:clamp(13px,3.7vw,16px);padding:9px 0}#levels [aria-pressed=true]{background:#fffdf0;color:#874b20;box-shadow:0 2px 4px #22534b36}
+.row{margin:16px 0 10px;gap:12px}.player{flex:1;position:relative;gap:8px;background:#fffae9;border-radius:22px;border:3px solid #fff9ed;padding:4px;box-shadow:0 3px #77452133}.active{border-color:#f9ae2a;box-shadow:0 3px #de8721}.face{width:clamp(42px,11vw,65px);height:54px}.player span{font-size:14px}.player b{display:flex;align-items:center;gap:7px;font:900 25px sans-serif;justify-content:center}.stone{display:block;width:82%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 20%,#55606c,#242636 58%,#141725);box-shadow:0 3px 0 #101520,0 5px 4px #002e3655,inset 0 1px 2px #fff5}.white{background:radial-gradient(circle at 36% 20%,white,#fffbf0 55%,#ebdfcf);box-shadow:0 3px #c5bbac,0 5px 4px #002e3655}b .stone{width:19px}
+#msg{color:#214b39;font-size:clamp(15px,4vw,19px);margin:10px 0;text-shadow:0 1px 3px white}
+#frame{padding:2.8%;border-radius:5%;background:repeating-linear-gradient(2deg,#ffffff12 0 2px,transparent 3px 10px),linear-gradient(#ffcf85,#dfa15c);box-shadow:inset 0 3px #ffe6b2,0 0 0 3px #a35c32,0 8px #93522d,0 15px 18px #294c3844}
+#board{display:grid;grid-template:repeat(8,minmax(0,1fr)) / repeat(8,minmax(0,1fr));aspect-ratio:1;background:#176555;border-radius:2%;overflow:hidden;box-shadow:0 0 0 3px #69492b;gap:1px}
+#board button{background:linear-gradient(145deg,#46b58b,#32a77e);box-shadow:none;border-radius:0;padding:0;position:relative}#board button:disabled{translate:none}#board .legal:before{content:'';width:47%;aspect-ratio:1;border-radius:50%;background:#d2ffda70;border:2px solid #e8ffda88}
+#board .pick:before{background:#ffe276;border:3px solid white;box-shadow:0 0 14px yellow}#board .lit i{outline:3px solid #ffdb58}.last:after{content:'';width:15%;aspect-ratio:1;background:#ff9942;border-radius:50%;position:absolute}.flip{animation:turn .38s ease}@keyframes turn{0%{transform:rotateY(180deg);filter:invert(1)}50%{transform:rotateY(90deg)}}
+.actions{margin-top:23px;gap:10px}.actions button{flex:1;font-size:clamp(14px,3.7vw,16px);white-space:nowrap}#hint{background:#ffda60;box-shadow:0 4px #dc912a}dialog{border:0;border-radius:24px;padding:24px;color:inherit;background:#fffbed;width:min(90vw,370px);line-height:1.7}dialog::backdrop{background:#153c3a88}dialog h2{text-align:center;margin:0}dialog button{margin:10px auto;background:#ffdb6c;flex:1}button:focus-visible{outline:3px solid #ffcf37;outline-offset:-4px}
+.home{position:absolute;left:0;background:#fffbed;color:#65432b;text-decoration:none;padding:9px;border-radius:20px;font-size:14px;box-shadow:0 3px #ba8a54}h1{font-size:min(6.8vw,40px)}@media(max-width:365px){h1{font-size:6vw}.home{padding:7px}}
+</style>
+<svg id="scene" viewBox="0 0 1440 920" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+<g id="cloud" fill="white" opacity=".74"><rect width="210" height="45" rx="25"/><circle cx="67" r="42"/><circle cx="125" cy="-8" r="54"/></g>
+<g id="tree"><rect x="-10" y="-75" width="20" height="88" rx="9" fill="#98683e"/><path d="M0-240Q-7-240-53-152Q-61-136-31-140L-70-82Q-78-66-44-70L-84-20Q-98 5 0-4Q98 5 84-20L44-70Q78-66 70-82L31-140Q61-136 53-152Q7-240 0-240" fill="currentColor"/><path d="M0-240L0-4Q-98 5-84-20L-44-70Q-78-66-70-82L-31-140Q-61-136-53-152Z" fill="#fff" opacity=".12"/></g>
+<g id="flower"><path d="M0 0v30" stroke="#5c9a52" stroke-width="4"/><path fill="white" d="M-5-5C-10-23 10-23 5-5C24-13 22 8 7 4C20 20 0 23 0 8C-5 24-22 15-7 3C-25 6-19-15-5-5"/><circle r="6" fill="#ffb62e"/></g></defs>
+<use href="#cloud" x="140" y="140"/><use href="#cloud" x="1110" y="190"/><use href="#cloud" transform="translate(920 45) scale(.52)"/>
+<path fill="#92cfa0" d="M0 355Q230 270 720 650Q1100 300 1440 320V920H0"/>
+<g id="far"></g><path fill="#b7df77" d="M0 550Q450 690 800 620T1440 540V920H0"/>
+<g id="near"></g><path fill="#90cc67" d="M0 695Q280 645 720 825Q1100 660 1440 695V920H0"/><g id="grass"></g></svg>
+<main><header><a class="home" href="./" aria-label="ゲームひろばにもどる">ひろば</a><h1>もりのリバーシ</h1><button id="help" aria-label="あそびかた">?</button></header>
+<div id="levels"><button>かんたん</button><button>ふつう</button><button>むずかしい</button><button>ふたり</button></div>
+<div class="row" id="scores"></div><div id="msg" aria-live="polite"></div>
+<div id="frame"><div id="board"></div></div>
+<div class="actions"><button id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 10l6 6M4 10h10q8 0 7 10"/></svg>もどす</button><button id="hint"><svg viewBox="0 0 24 24" stroke="currentColor" fill="#fff9cd" stroke-width="2" stroke-linecap="round"><path d="M9 17C9 13 5 13 5 8a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg>ヒント</button><button id="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M20 10a8.4 8.4 0 1 0 0 5M20 3v7h-7"/></svg>はじめから</button></div></main>
+<dialog id="popup"><h2 id="title"></h2><div id="copy"></div><div class="row"><button id="cancel">とじる</button><button id="yes">はじめる</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id)
+function use(id,x,y,s,c=''){return '<use href="#'+id+'" transform="translate('+x+' '+y+') scale('+s+')" color="'+c+'"/>'}
+for(let i=0;i<26;i++)$('far').innerHTML+=use('tree',i*60,595+60*Math.sin(i/9),.65+.35*Math.sin(i*7),'#68b592')
+for(let j of [0,1])for(let i=0;i<5;i++)$('near').innerHTML+=use('tree',j?1440-i*85:i*85,690-i*16,1.8-i*.26+(i%2)*.32,['#32876b','#449d73','#61ac65'][i%3])
+for(let i=0;i<52;i++)$('grass').innerHTML+=use('flower',i*197%1440,745+i*97%170,.35+i%5*.15)
+function face(w){return '<svg class="face" viewBox="0 0 80 75" aria-hidden="true">'+(w?'<g stroke="#c69e83" stroke-width="2" fill="#fff"><rect x="15" y="2" width="17" height="45" rx="10"/><rect x="48" y="2" width="17" height="45" rx="10"/><path stroke="#ffb4ad" stroke-width="7" stroke-linecap="round" d="M24 12v16M56 12v16"/><ellipse cx="40" cy="48" rx="32" ry="24"/></g>':'<path fill="#ef893b" d="M6 45 8 7Q9 3 30 20Q40 16 50 20Q71 3 72 7L74 45Q80 69 40 72Q0 69 6 45"/><path fill="#86482c" d="M14 28V15L24 23M66 28V15L56 23"/><path fill="#fff3da" d="M5 44Q30 44 40 57Q50 44 75 44Q77 72 40 72Q3 72 5 44"/>')+'<g fill="#432e26"><ellipse cx="26" cy="44" rx="3" ry="4"/><ellipse cx="54" cy="44" rx="3" ry="4"/><ellipse cx="40" cy="51" rx="4" ry="3"/><path d="M33 55q3 6 7-2q4 8 7 2" stroke="#432e26" stroke-width="2" fill="none"/></g><path d="M16 52h5M59 52h5" stroke="#ffac99" stroke-width="5" stroke-linecap="round"/></svg>'}
+let a,t,level=0,stack,last,timer,end,tip,pass
+const dirs=[-9,-8,-7,-1,1,7,8,9]
+function moves(b,p){
+let out=[]
+for(let i=0;i<64;i++)if(!b[i]){
+let f=[]
+for(let d of dirs){let run=[],k=i
+while(true){let n=k+d;if(n<0||n>=64||Math.abs(n%8-k%8)>1)break
+if(b[n]!==-p){if(b[n]===p)f.push(...run);break}
+run.push(n);k=n}}
+if(f.length)out.push({i,f})}
+return out}
+function apply(b,p,m){let c=b.slice();c[m.i]=p;for(let k of m.f)c[k]=p;return c}
+let weights=[100,-23,12,5,5,12,-23,100,-23,-45,-4,-3,-3,-4,-45,-23,12,-4,7,2,2,7,-4,12,5,-3,2,1,1,2,-3,5]
+function score(b,p){return b.reduce((s,v,i)=>s+p*v*weights[Math.min(i,63-i)],0)}
+function choose(b,p,l){
+let ms=moves(b,p),best=-Infinity,result
+for(let m of ms){
+let c=apply(b,p,m),v=Math.random()
+if(l===1)v+=m.f.length+([0,7,56,63].includes(m.i)?20:0)
+if(l===2){let replies=moves(c,-p)
+v+=replies.length?Math.min(...replies.map(r=>{let z=apply(c,-p,r);return score(z,p)+moves(z,p).length*3}))-4*replies.length:moves(c,p).length?score(c,p)+60:c.reduce((s,x)=>s+x*p,0)*1000}
+if(v>best){best=v;result=m}}
+return result}
+function cpu(){return level!==3&&t===-1&&!end}
+function start(l){clearTimeout(timer);level=l;a=Array(64).fill(0);a[27]=a[36]=-1;a[28]=a[35]=1;t=1;stack=[];end=false;last=-1;pass='';tip=null;draw()}
+function play(m){
+if(!cpu())stack.push({a,t,last})
+a=apply(a,t,m);last=m.i;tip=null;t=-t;pass=''
+if(!moves(a,t).length){pass=(t===1?'くろ':'しろ')+'は パス！ ';t=-t;end=!moves(a,t).length}
+draw(m.f)
+if(cpu())timer=setTimeout(()=>play(choose(a,t,level)),pass?1700:950)
+if(end)show(result(),'<p style="text-align:center">くろ '+count(1)+'　しろ '+count(-1)+'</p>',()=>start(level),'もういちど')}
+const count=p=>a.filter(x=>x===p).length
+function result(){return count(1)===count(-1)?'ひきわけ！':count(1)>count(-1)?level===3?'くろの かち！':'あなたの かち！':level===3?'しろの かち！':'うさぎの かち！'}
+function draw(flips=[]){
+Array.from($('levels').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===level))
+$('scores').innerHTML=[1,-1].map(p=>'<div class="player '+(!end&&t===p?'active':'')+'">'+face(p===-1)+'<span>'+(level===3?p===1?'くろ':'しろ':p===1?'あなた':'うさぎ')+'<b><i class="stone '+(p===-1?'white':'')+'"></i>'+count(p)+'</b></span></div>').join('')
+$('msg').textContent=end?result():pass+(cpu()?'うさぎが かんがえちゅう…':tip?'きいろに おくと '+tip.f.length+'こ かえせるよ！':(level===3?t===1?'くろ':'しろ':'あなた')+'の ばん！　まるを タップ')
+$('undo').disabled=!stack.length;$('hint').disabled=cpu()||end
+let ms=moves(a,t)
+$('board').replaceChildren(...a.map((v,i)=>{
+let b=document.createElement('button'),m=ms.find(x=>x.i===i)
+b.disabled=!m||cpu()||end;b.className=(m&&!cpu()?'legal ':'')+(i===last?'last ':'')+(tip?.i===i?'pick ':tip?.f.includes(i)?'lit ':'')
+b.setAttribute('aria-label',(1+(i>>3))+'ぎょう '+(i%8+1)+'れつ '+(v?v===1?'くろ':'しろ':m?'おける':'あき'))
+if(v)b.innerHTML='<i class="stone '+(v===-1?'white ':'')+(flips.includes(i)?'flip':'')+'"></i>'
+b.onclick=()=>play(m);return b}))
+}
+function show(title,copy,fn,label='はじめる'){
+$('title').textContent=title;$('copy').innerHTML=copy;$('yes').style.display=fn?'flex':'none';$('yes').textContent=label;$('yes').onclick=()=>{$('popup').close();fn()};$('popup').showModal()}
+$('cancel').onclick=()=>$('popup').close()
+$('help').onclick=()=>show('あそびかた','<p>くろが さきだよ。うすい まるを タップして、いしを おこう。</p><p>たて・よこ・ななめに あいての いしを はさむと、じぶんの いろに かわるよ。オレンジの てんは さいごに おいた いしだよ。</p><p>おけない ときは じどうで パス。ふたりとも おけなくなったら、いしが おおい ほうの かち！</p>')
+$('undo').onclick=()=>{clearTimeout(timer);({a,t,last}=stack.pop());tip=null;end=false;pass='';draw()}
+$('hint').onclick=()=>{tip=tip?null:choose(a,t,2);draw()}
+$('reset').onclick=()=>stack.length&&!end?show('はじめから あそぶ？','いまの しょうぶは おわるよ。',()=>start(level)):start(level)
+Array.from($('levels').children).forEach((b,i)=>b.onclick=()=>{if(i===level)return;if(stack.length&&!end&&(level===3||i===3))show('「'+b.textContent+'」で あそぶ？','はじめからに なるよ。',()=>start(i));else{level=i;tip=null;draw()}})
+start(0)
+</script></html>
