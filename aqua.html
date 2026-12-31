@@ -36,12 +36,20 @@ h1.logo{font-size:min(8.2vw,13.5vh);margin:.18em 0 .27em;line-height:1.05;letter
 @media(max-width:350px){#pad{gap:6px}#swipe{padding:6px}}
 @media(max-width:360px){#help{font-size:12px;padding:6px}}
 nav .home{pointer-events:auto;align-self:center;background:#fffdf2;color:#17486b;text-decoration:none;padding:10px 14px;border-radius:30px;font-size:15px;font-weight:800}#menu[hidden]~nav .home{display:none}
+
+#choices{display:flex;gap:8px;margin-top:12px}
+#choices button{color:white;font-weight:800;font-size:clamp(13px,3.6vw,16px);line-height:1.25;min-height:52px;padding:6px 15px;border-radius:18px;border:2px solid white;box-shadow:0 4px 8px #192a5033;flex-direction:column}
+#choices small{font-size:11px;letter-spacing:.08em}
+#moon{background:#193e72}#storm{background:linear-gradient(120deg,#a21e49,#6b205e)}
+#choices button:active{transform:scale(.96)}
+@media(max-aspect-ratio:1/1){main:has(.logo){top:29%}#best{margin-top:9px}}
+@media(max-height:500px){#choices{margin-top:6px}#choices button{min-height:42px;padding:3px 12px}main:has(.logo){top:45%}}
 </style>
 <canvas id="world"></canvas><div id="veil"></div><div id="flash"></div>
 <div id="hud" hidden><div id="hp"></div><div id="score"></div><div id="chain"></div></div><div id="track" hidden><span id="stage"></span><div id="bar"><div id="fill"></div></div></div>
 <div id="cue" hidden></div><div id="msg"></div>
-<main id="menu"><h1 id="title" class="logo" aria-label="アクアスラッシュ"><span>アクア</span><span>スラッシュ</span></h1><div id="sub">みずの うえを すべって、おにを きろう！</div><button id="go"><span id="label">はじめる</span><i><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></i></button><div id="best"></div></main>
+<main id="menu"><h1 id="title" class="logo" aria-label="アクアスラッシュ"><span>アクア</span><span>スラッシュ</span></h1><div id="sub">みずの うえを すべって、おにを きろう！</div><button id="go"><span id="label">ステージ１</span><i><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></i></button><div id="choices"><button id="moon">☾ ステージ２<small>つきよの みずべ</small></button><button id="storm">⚔ ステージ３<small>げきむず！</small></button></div><div id="best"></div></main>
 <footer id="help"><span><kbd>←</kbd><kbd>→</kbd> うごく</span><span><kbd>↑</kbd> とぶ</span><span><kbd>J</kbd> きる</span></footer>
 <div id="pad" hidden><span id="swipe">↔ ゆびで なぞる</span><button id="jump">とぶ</button><button id="cut">きる</button></div>
 <nav><a class="home" href="./" aria-label="ゲームひろばにもどる">ひろば</a><button id="pause" aria-label="ひとやすみ" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button><button id="sound" aria-label="おとを けす・だす"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/><path id="mute" d="M3 3l18 18" style="display:none"/></svg></button><button id="full" aria-label="がめんを おおきくする・もどす"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></nav>
-<script type=module src="./game.js?v=moon2"></script></html>
+<script type=module src="./game.js?v=storm3"></script></html>
