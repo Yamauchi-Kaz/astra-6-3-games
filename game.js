@@ -7,22 +7,31 @@ resize();onresize=resize
 scene.fog=new T.FogExp2(0xffe8ca,.012)
 scene.add(new T.HemisphereLight(0xfff5ea,0x9db1df,1.58))
 let sun=new T.DirectionalLight(0xffe4ba,2.45);sun.position.set(6,10,-6);scene.add(sun);let key=new T.DirectionalLight(0xfff1d9,1.32);key.position.set(-4,6,5);scene.add(key)
+const moonlight={value:0}
 const skyTime={value:0},dusk={value:0},speed={value:0}
 function shader(geometry,frag){
- let m=new T.Mesh(geometry,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{t:skyTime,k:dusk,s:speed},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:`varying vec3 p;uniform float t,k,s;uniform sampler2D reflectionMap;uniform mat4 reflectionMatrix;
+ let m=new T.Mesh(geometry,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{moon:moonlight,t:skyTime,k:dusk,s:speed},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:`varying vec3 p;uniform float t,k,s,moon;uniform sampler2D reflectionMap;uniform mat4 reflectionMatrix;
  float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){vec3 d=normalize(p-cameraPosition);vec3 c;`+frag+`gl_FragColor=vec4(c,1.);}`}))
  scene.add(m);return m
 }
 shader(new T.SphereGeometry(330,32,24),`
- float h=max(0.,d.y);float a=distance(d,normalize(vec3(.32,.165,-1.)));
+ float h=max(0.,d.y);float a=distance(d,normalize(vec3(mix(.32,.126,moon),mix(.165,.35,moon),-1.)));
  c=mix(vec3(1.,.865,.695),mix(vec3(.06,.62,.83),vec3(.18,.14,.38),k),smoothstep(-.04,.53,h));
  c+=vec3(.42,.19,.06)*exp(-a*5.);
  vec2 uv=d.xz/(h+.035)*vec2(1.4,5.)+t*.02;
  float n=noise(uv)*.56+noise(uv*2.55)*.28+noise(uv*6.)*.16;
  c=mix(c,vec3(1.,.971,.885)-k*vec3(.24,.46,.42),smoothstep(.55,.595,n)*smoothstep(.01,.19,h)*.9);
- c=mix(c,vec3(1.,1.,.91),1.-smoothstep(.079,.081,a));`)
+ c=mix(c,vec3(1.,1.,.91),1.-smoothstep(.079,.081,a));
+ if(moon>0.){
+   vec2 sky=d.xy*82.;
+   float star=step(.972,hash(floor(sky)))*(1.-smoothstep(.02,.145,length(fract(sky)-.5)));
+   c=mix(vec3(.48,.64,.89),vec3(.055,.075,.29),smoothstep(0.,.38,h));
+   c+=vec3(.23,.35,.36)*exp(-a*5.)+.13*smoothstep(.56,.75,n);
+   c+=star*smoothstep(.02,.14,h)*(.7+.3*sin(t*2.+floor(sky.x)));
+   c=mix(c,vec3(1.,1.,.86),1.-smoothstep(.069,.071,a));
+ }`)
 const water=shader(new T.PlaneGeometry(480,450).rotateX(-P/2),`
  vec2 q=p.xz;q.y-=s;
  float n=noise(q*vec2(1.2,10.)+t*.65)*.56+noise(q*vec2(.42,3.)-t*.47)*.44;
@@ -33,6 +42,7 @@ const water=shader(new T.PlaneGeometry(480,450).rotateX(-P/2),`
  c*=1.-k*vec3(.22,.47,.36);
  float g=abs(d.x-.3+(n-.5)*f*1.9);
  c+=vec3(1.,.78,.47)*(exp(-g*9.)*.52+step(.59,n)*exp(-g*5.)*1.7);
+ if(moon>0.)c=c*vec3(.48,.84,1.)+vec3(.04,.05,.19);
  vec4 proj=reflectionMatrix*vec4(p,1.);
  vec2 coord=.5+.5*proj.xy/proj.w+vec2(.012,.038)*(n-.5);
  vec4 refl=texture2D(reflectionMap,clamp(coord,.001,.999));
@@ -175,10 +185,10 @@ ribbons.push(ribbon(0xff5987,26),ribbon(0xdd345a,26))
 const arc=new T.Mesh(new T.RingGeometry(2.61,2.84,52,1,-.65,4.5),new T.MeshBasicMaterial({color:0xe1ffff,transparent:true,side:T.DoubleSide}));hero.add(arc);arc.position.y=1
 let shadow=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x062141,transparent:true,opacity:.47}));shadow.rotation.x=-P/2;shadow.scale.set(.7,1.8,1);scene.add(shadow)
 let demon=group()
-function mask(g){
+function mask(g,blue=false){
  const brow=0x391931
- soft(g,0x773963,0,0,0,1.46,1.45,1)
- soft(g,0xf25261,0,0,.29,1.34,1.36,.97)
+ soft(g,blue?0x33377b:0x773963,0,0,0,1.46,1.45,1)
+ soft(g,blue?0x248dee:0xf25261,0,0,.29,1.34,1.36,.97)
  soft(g,plum,0,-.478,1.139,.564,.288,.19)
  soft(g,0xd54862,0,-.609,1.287,.263,.091,.044)
  for(let i of [-1,1]){
@@ -196,6 +206,8 @@ function mask(g){
 }
 mask(demon)
 let boss=group(),face=demon.clone();boss.add(face);face.scale.setScalar(4)
+const blueFace=mask(group(boss),true)
+blueFace.scale.setScalar(4);blueFace.visible=false
 let halo=group(boss,0,0,-1)
 mesh(halo,new T.TorusGeometry(8,.14,6,72),gold,0,0,0,1,1,1)
 for(let j=0;j<16;j++){let a=j*P/8;box(halo,gold,8*sin(a),8*cos(a),0,.8,.8,.27,P/4-a);spike(halo,ink,9.6*sin(a),9.6*cos(a),0,.51,2.3,.5,-a)}
@@ -230,6 +242,8 @@ function music(dt){beat-=dt;if(beat>0)return;beat+=dist>=1200?.19:.235
  if(tick%2===0)note(root,.43,.053,root/2,'triangle')
  let f=[2,3,4,4.5,5.333,6,8,9][[0,2,1,4,3,1,2,0,1,2,5,6,4,2,3,1][tick%16]]*root
  if(tick%3!==1)note(f,.41,.052,f*.996,'triangle');tick++}
+let stage=1,checkpoint=0
+const bossHits=()=>stage===2?7:6
 let state='intro',t=0,dist=0,x=0,vx=0,y=0,vy=0,hp=5,score=0,combo=0,attack=0,cool=0,hurt=0,shake=0,notice=0,next=0,wave=0,bhp=6,volley=0,shot=0,record=0,keys={},touch=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0||innerWidth<600||innerHeight<500
 try{record=+localStorage.kasumiBest||0}catch{}
 function best(){$('best').textContent=record?'いちばんの きろく　'+record.toLocaleString()+'てん':''}best()
@@ -248,12 +262,18 @@ function ui(){
 }
 function start(){
  if(state==='play')return
+ moonStart.hidden=true
  try{ctx??=new AudioContext();ctx.resume()}catch{}
  if(state!=='pause'){
+ if(state==='clear'){stage=2;checkpoint=score}
+ if(state==='win'){stage=1;checkpoint=0}
+ moonlight.value=stage===2?1:0
+ face.visible=stage===1;blueFace.visible=stage===2
+ petals.material.color.set(stage===2?0xffee88:0xff9ca6)
  for(let a of objects)scene.remove(a.m);objects=[]
- dist=x=vx=y=vy=score=combo=attack=cool=hurt=shake=wave=volley=tick=beat=0
- $('swipe').hidden=false;speed.value=0;hp=5;bhp=6;next=42;shot=2
- say('すずを あつめよう！');note(440,.55,.13,880)
+ dist=x=vx=y=vy=combo=attack=cool=hurt=shake=wave=volley=tick=beat=0
+ $('swipe').hidden=false;speed.value=0;score=checkpoint;hp=5;bhp=bossHits();next=42;shot=2
+ say(stage===2?'すずを おいかけよう！':'すずを あつめよう！');note(440,.55,.13,880)
  }
  state='play';ui()
 }
@@ -263,13 +283,22 @@ function pause(){
  state='pause';$('title').textContent='おやすみ';$('label').textContent='つづける';$('sub').textContent='おにと ひのたまは きろう！\nあかい さくは とびこえよう！';ui()
 }
 function finish(win){
- state=win?'win':'dead';record=max(record,score);try{localStorage.kasumiBest=record}catch{}
- $('title').textContent=win?'やった！':'おしい！';$('sub').textContent=(win?'おにを たおしたよ！':Math.floor(dist)+'メートル すべったよ！')+'\n'+score.toLocaleString()+'てん'
- $('label').textContent='もういちど';ui()
+ state=win?(stage===1?'clear':'win'):'dead';record=max(record,score);try{localStorage.kasumiBest=record}catch{}
+ const cleared=state==='clear'
+ $('title').textContent=win?'やった！':'おしい！'
+ const message=cleared?'おにを たおしたよ！\nつぎは つきよだよ':win?'あおおにも たおしたよ！\nぜんぶ クリア！':Math.floor(dist)+'メートル すべったよ！'
+ $('sub').textContent=message+'\n'+score.toLocaleString()+'てん'
+ $('label').textContent=cleared?'ステージ２へ':win?'はじめから':stage===2?'２から もういちど':'もういちど'
+ ui()
  if(win){burst(0,5,-12,gold,100);for(let f of [440,554,659,880])note(f,1.7)}else note(210,1,.17,42)
 }
 function jump(){if(y<=0&&state==='play'){vy=13;note(220,.24,.07,670);burst(x,.1,0,white,9)}}
 function slash(){if(cool<=0&&state==='play'){attack=.32;cool=.43;note(1300,.2,.06,56,'triangle');note(220,.2,.12,38)}}
+const moonStart=document.createElement('button')
+moonStart.textContent='☾　ステージ２から あそぶ'
+moonStart.style.cssText='margin-top:10px;background:#193e72;color:white;border:2px solid white;border-radius:30px;padding:0 18px;height:44px;font-size:15px;font-weight:bold'
+moonStart.onclick=()=>{stage=2;start()}
+$('go').after(moonStart)
 $('go').onclick=start;$('pause').onclick=pause
 $('sound').onclick=()=>{muted=!muted;$('mute').style.display=muted?'':'none';note(660)}
 if(!document.fullscreenEnabled)$('full').hidden=true
@@ -354,7 +383,29 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='p
 function spawn(kind,u,h,z=-100){
  let m=({orb,demon,wall,stone,bolt})[kind].clone();scene.add(m);m.position.set(u,h,z);objects.push({kind,m,h})
 }
+// The bell trail bends toward the safe side before each rock.
+function moonWave(id,z){
+ const side=wave%24<12?1:-1
+ const lane=[0,4,4,0,0,-4,-4,0,0,4,0,0][id]*side
+ if(id===4||id===10){
+  spawn('wall',0,0,z)
+  for(let j=-2;j<=2;j++)spawn('orb',0,3.3,z+j*2.8)
+ }else if([2,6,8,11].includes(id)){
+  spawn('demon',lane,1.35,z)
+  if(id===8)spawn('demon',-5*side,1.35,z)
+ }else{
+  const from=id===3?-4*side:id===7?4*side:0
+  for(let j=0;j<6;j++)spawn('orb',from+(lane-from)*j/5,1,z-j*3)
+  if(lane)spawn('stone',-lane*.7,0,z-12)
+  if(id===7)spawn('stone',4*side,0,z-15)
+ }
+}
 function generate(){
+ if(stage===2){
+  moonWave(wave%12,dist-next)
+  wave++;next+=wave<12?38:32
+  return
+ }
  let lane=[0,-4,0,4,0,-4,4,0,4,-4,0,4][wave%12],id=wave%12,z=dist-next
  if([0,1,3,6,9].includes(id)){
  for(let j=0;j<6;j++)spawn('orb',lane,1,z-j*3)
@@ -387,8 +438,8 @@ function play(dt){
  if(notice<=0)$('msg').textContent=''
  if(old<74&&dist>=74)say(touch?'「きる」で おにを たおそう！':'「J」で おにを たおそう！',2)
  if(old<155&&dist>=155)say(touch?'あかい さくは とびこえよう！':'「↑」で さくを とびこえよう！',2)
- if(old<610&&dist>=610)say('ゆうやけの みずべだよ！')
- if(old<1160&&dist>=1160)say('おおきな おにが きた！',2)
+ if(old<610&&dist>=610)say(stage===2?'ほしが きらきら！':'ゆうやけの みずべだよ！')
+ if(old<1160&&dist>=1160)say(stage===2?'あおおにが きた！':'おおきな おにが きた！',2)
  if(old<1210&&dist>=1210)say('ひのたまを きって はねかえそう！',3)
  while(next<dist+108&&next<1130)generate()
  if(dist>=1200){
@@ -426,16 +477,16 @@ function play(dt){
  if(remove){scene.remove(a.m);objects.splice(i,1)}
  }
  $('cue').textContent=cue;$('cue').hidden=!cue; $('hp').textContent='♥'.repeat(hp)+'♡'.repeat(5-hp);$('score').textContent=score.toLocaleString()+'てん';$('chain').textContent=combo>=2?combo+'かい れんぞく！':''
- $('stage').textContent=dist>=1200?'おに　あと '+bhp+'かい':(dist<610?'あさの みずべ':'ゆうやけの みずべ')+'　'+Math.floor(dist)+'メートル'
- $('fill').style.width=(dist>=1200?bhp/6:dist/1200)*100+'%'
+ $('stage').textContent=dist>=1200?(stage===2?'あおおに':'おに')+'　あと '+bhp+'かい':(stage===2?'２　つきよの みずべ':dist<610?'あさの みずべ':'ゆうやけの みずべ')+'　'+Math.floor(dist)+'メートル'
+ $('fill').style.width=(dist>=1200?bhp/bossHits():dist/1200)*100+'%'
 }
 function draw(){
  let intro=state==='intro',portrait=cam.aspect<1,bob=.05*sin(t*6),drift=speed.value
- skyTime.value=t;dusk.value=state==='win'?0:min(1,max(0,(dist-500)/680));scene.fog.color.set(0xffe8ca).lerp(new T.Color(0xb78aa6),dusk.value)
+ skyTime.value=t;dusk.value=stage===2?1:state==='clear'?0:min(1,max(0,(dist-500)/680));scene.fog.color.set(0xffe8ca).lerp(new T.Color(stage===2?0x798aca:0xb78aa6),dusk.value)
  for(let i=0;i<5;i++)gates[i].position.z=10-((i*48+28-drift%240+240)%240)
  for(let o of islands)o.position.z=12-((o.userData.z+12-drift%256+256)%256)
- let show=dist>1110&&state!=='win';boss.visible=show
- if(show){boss.position.set(4*sin(t*1.3),7+sin(2*t),-38-max(0,1200-dist));halo.rotation.z=t*.62;face.rotation.z=sin(t)*.14}
+ let show=dist>1110&&bhp>0;boss.visible=show
+ if(show){boss.position.set(4*sin(t*1.3),7+sin(2*t),-38-max(0,1200-dist));halo.rotation.z=t*.62;blueFace.rotation.z=face.rotation.z=sin(t)*.14}
  hero.position.set(intro?(portrait?.42:min(3.9,cam.aspect*1.72)):x,.17+y+bob,0)
  hero.visible=state==='dead'||hurt<=0||Math.floor(t*12)%3!==0
  hero.rotation.set(-vy*.013,intro?-.85:Math.PI-vx*.025,-vx*.023+sin(t*3)*.035)
@@ -487,16 +538,21 @@ function software(){
  function render(){
  scene.updateMatrixWorld();cam.updateMatrixWorld()
  F=H*.5/Math.tan(cam.fov*P/360)
- let horizon=H*.5+F*Math.tan(cam.rotation.x),sx=W*.5+.32*F,sy=horizon-.165*F,k=dusk.value
+ let horizon=H*.5+F*Math.tan(cam.rotation.x),sx=W*.5+(stage===2?.126:.32)*F,sy=horizon-(stage===2?.426:.165)*F,k=dusk.value
  let grad=g.createLinearGradient(0,0,0,horizon)
+ if(stage===2){
+ grad.addColorStop(0,'#101447');grad.addColorStop(1,'#889fee')
+ }else{
  grad.addColorStop(0,k>.6?'#54538c':'#24acdc');grad.addColorStop(.72,k>.6?'#ef9181':'#ffdfb4');grad.addColorStop(1,'#fff4d7')
+ }
  rect(0,0,W,H,grad)
+ if(stage===2)for(let i=0;i<88;i++)dot((i*.618%1)*W,(i*.423%1)*horizon,1.4,1.4,'#ffffee')
  let glow=g.createRadialGradient(sx,sy,1,sx,sy,F*.31);glow.addColorStop(0,'#fff6b4');glow.addColorStop(1,'#ffe2a000');rect(0,0,W,horizon,glow)
- dot(sx,sy,F*.082,F*.082,'#fffef0')
+ dot(sx,sy,F*(stage===2?.046:.082),F*(stage===2?.046:.082),'#fffef0')
  for(let i=0;i<52;i++)dot((i*357+t*6)%(W+300)-150,horizon*(.14+.75*abs(sin(i*36))),30+70*abs(cos(i)),2+i%6,'#fff8e777')
  for(let i=0;i<29;i++){let a=i*W/25-60,b=H*(.03+.11*abs(cos(i*44)))
  g.fillStyle=i%2?'#9ab6bf':'#c0ced0';g.beginPath();g.moveTo(a-132,horizon);g.bezierCurveTo(a-45,horizon,a-76,horizon-b,a,horizon-b);g.bezierCurveTo(a+75,horizon-b,a+65,horizon,a+155,horizon);g.fill()}
- grad=g.createLinearGradient(0,horizon,0,H);grad.addColorStop(0,'#ffe6be');grad.addColorStop(.19,k>.6?'#76739c':'#54cbcf');grad.addColorStop(1,k>.6?'#192c61':'#04618e');rect(0,horizon,W,H,grad)
+ grad=g.createLinearGradient(0,horizon,0,H);grad.addColorStop(0,stage===2?'#a4dfff':'#ffe6be');grad.addColorStop(.19,k>.6?'#76739c':'#54cbcf');grad.addColorStop(1,k>.6?'#192c61':'#04618e');rect(0,horizon,W,H,grad)
  for(let i=0;i<1300;i++){
  let q=((i*1.618034+speed.value*.012+t*.014)%1)**2,a=(.5+sin(i*38)*q*1.6)*W,b=horizon+q*(H-horizon)
  rect(a,b,4+q*(16+i%65),1+3*q,abs(a-sx)<F*(.05+q*.27)?'#fff6caaa':i%2?'#baffff46':'#1145741d')}
@@ -570,7 +626,7 @@ function software(){
  if(v.z> -1||o===wake&&y>.55)continue
  let q=-F/v.z,a=W/2+v.x*q,b=H/2-v.y*q
  if(a<0||a>W||b<0||b>H)continue
- if(depth[(b|0)*W+(a|0)]<-1/v.z)dot(a,b,.046*q,.032*q,o===wake?'#ffffffac':'#ff98ac')}
+ if(depth[(b|0)*W+(a|0)]<-1/v.z)dot(a,b,.046*q,.032*q,o===wake?'#ffffffac':stage===2?'#ffed95':'#ff98ac')}
  }
  return {setPixelRatio(){},setSize(a,b){let scale=min(1,Math.sqrt(1230000/(a*b)));W=c.width=Math.round(a*scale);H=c.height=Math.round(b*scale)},render}
 }
