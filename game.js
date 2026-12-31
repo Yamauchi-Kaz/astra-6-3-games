@@ -243,7 +243,7 @@ function note(freq,len=.2,vol=.08,end=freq,type='sine'){
  let a=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain()
  o.type=type;o.frequency.setValueAtTime(freq,a);o.frequency.exponentialRampToValueAtTime(end,a+len);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(vol,a+.008);g.gain.exponentialRampToValueAtTime(.0001,a+len);o.connect(g);g.connect(ctx.destination);o.start();o.stop(a+len)
 }
-function music(dt){beat-=dt;if(beat>0)return;beat+=dist>=1200?.19:.235
+function music(dt){beat-=dt;if(beat>0)return;beat+=dist>=courseLength()?.19:.235
  let root=[146.83,130.81,110,98][(tick>>4)%4]
  if(tick%4===0||tick%16===11)note(142,.34,.18,34)
  if(tick%4===2)note(268,.12,.044,80,'triangle')
@@ -251,6 +251,8 @@ function music(dt){beat-=dt;if(beat>0)return;beat+=dist>=1200?.19:.235
  let f=[2,3,4,4.5,5.333,6,8,9][[0,2,1,4,3,1,2,0,1,2,5,6,4,2,3,1][tick%16]]*root
  if(tick%3!==1)note(f,.41,.052,f*.996,'triangle');tick++}
 let stage=1,checkpoint=0
+const bendLength=78
+const courseLength=()=>stage===3?1200+formations.length*bendLength:1200
 const bossHits=()=>stage===3?12:stage===2?7:6
 let state='intro',t=0,dist=0,x=0,vx=0,y=0,vy=0,hp=5,score=0,combo=0,attack=0,cool=0,hurt=0,shake=0,notice=0,next=0,wave=0,bhp=6,volley=0,shot=0,record=0,keys={},touch=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0||innerWidth<600||innerHeight<500
 try{record=+localStorage.kasumiBest||0}catch{}
@@ -265,7 +267,7 @@ function say(str,n=1.65){$('msg').textContent=str;notice=n}
 function ui(){
  let playing=state==='play';if(state!=='intro'){$('title').className='';$('title').removeAttribute('aria-label')}
  for(let id of ['hud','track','pause'])$(id).hidden=!playing
- $('cue').hidden=true; $('menu').hidden=$('help').hidden=$('veil').hidden=playing;$('pad').hidden=!playing||!touch
+ $('turn').hidden=true;$('cue').hidden=true; $('menu').hidden=$('help').hidden=$('veil').hidden=playing;$('pad').hidden=!playing||!touch
  if(!playing){resetTouch();$('msg').textContent='';keys={};best()}
 }
 function start(){
@@ -288,7 +290,7 @@ function start(){
 function pause(){
  if(state==='pause')return start()
  if(state!=='play')return
- state='pause';$('title').textContent='おやすみ';$('label').textContent='つづける';$('sub').textContent='おにと ひのたまは きろう！\nあかい さくは とびこえよう！';ui()
+ state='pause';$('title').textContent='おやすみ';$('label').textContent='つづける';$('sub').textContent=stage===3?'いわは すずの ほうへ よけよう！\nおには きって、さくは とぼう！':'おにと ひのたまは きろう！\nあかい さくは とびこえよう！';ui()
 }
 function finish(win){
  state=win?(stage<3?'clear':'win'):'dead';record=max(record,score);try{localStorage.kasumiBest=record}catch{}
@@ -416,15 +418,26 @@ const formations=[
  [0,17,34,51,76,93,110,127,144],
  [0,15,30,45,60,83,98,113,128,143]
 ]
+// Keep the rhythm within each run. Insert a pair of opposite openings
+// in the longer beat, with 1.4 seconds to cross between them.
 const stormCourse=formations.flatMap((rows,i)=>{
- const origin=42+i*180
- const events=rows.map(offset=>({at:origin+offset,kind:'demon'}))
- if(i+1<formations.length)events.push({at:origin+(rows[rows.length-1]+180)/2,kind:'wall'})
+ const origin=42+i*(180+bendLength)
+ const split=Math.floor(rows.length/2)
+ const side=[-1,-1,1,1,-1,-1][i]
+ const first=origin+rows[split-1]+27
+ const events=rows.map((offset,j)=>({at:origin+offset+(j>=split?bendLength:0),kind:'demon'}))
+ events.splice(split,0,{at:first,kind:'pass',side},{at:first+42,kind:'pass',side:-side})
+ if(i+1<formations.length)events.push({at:origin+bendLength+(rows[rows.length-1]+180)/2,kind:'wall'})
  return events
 })
 function stormWave(){
- const {at,kind}=stormCourse[wave++]
+ const {at,kind,side}=stormCourse[wave++]
  if(kind==='wall')spawn(kind,0,0,dist-at)
+ else if(kind==='pass'){
+  // Four overlapping rock hitboxes leave the outer 4.8 units open.
+  for(const lane of [0,2.4,4.8,7])spawn('stone',-side*lane,0,dist-at)
+  for(let j=-2;j<=2;j++)spawn('orb',side*4.8,1,dist-at+j*3)
+ }
  else for(const lane of [-5.4,0,5.4]){
   spawn(kind,lane,2.45,dist-at)
   objects[objects.length-1].m.scale.setScalar(1.88)
@@ -454,7 +467,7 @@ function damage(){
  if(hp<=0)finish(false)
 }
 function play(dt){
- let old=dist,vel=stage===3?30:dist<1200?19+dist*.006:26;dist+=vel*dt;speed.value+=vel*dt
+ let old=dist,vel=stage===3?30:dist<courseLength()?19+dist*.006:26;dist+=vel*dt;speed.value+=vel*dt
  music(dt)
  if(dragId!==null){
   // Only the lean and wake use velocity. Finger movement already set x.
@@ -470,11 +483,11 @@ function play(dt){
  if(notice<=0)$('msg').textContent=''
  if(stage!==3&&old<74&&dist>=74)say(touch?'「きる」で おにを たおそう！':'「J」で おにを たおそう！',2)
  if(stage!==3&&old<155&&dist>=155)say(touch?'あかい さくは とびこえよう！':'「↑」で さくを とびこえよう！',2)
- if(old<610&&dist>=610)say(stage===3?'ここから もっと はやい！':stage===2?'ほしが きらきら！':'ゆうやけの みずべだよ！')
- if(old<1160&&dist>=1160)say(stage===3?'おにの おうが きた！':stage===2?'あおおにが きた！':'おおきな おにが きた！',2)
- if(old<1210&&dist>=1210)say('ひのたまを きって はねかえそう！',3)
- while(next<dist+108&&next<1130)generate()
- if(dist>=1200){
+ if(old<courseLength()/2+10&&dist>=courseLength()/2+10)say(stage===3?'ここから もっと はやい！':stage===2?'ほしが きらきら！':'ゆうやけの みずべだよ！')
+ if(old<courseLength()-40&&dist>=courseLength()-40)say(stage===3?'おにの おうが きた！':stage===2?'あおおにが きた！':'おおきな おにが きた！',2)
+ if(old<courseLength()+10&&dist>=courseLength()+10)say('ひのたまを きって はねかえそう！',3)
+ while(next<dist+108&&next<courseLength()-70)generate()
+ if(dist>=courseLength()){
  shot-=dt
  if(shot<=0){
  if(stage===3){
@@ -491,6 +504,17 @@ function play(dt){
  }
  }
  }
+ const turn=$('turn')
+ turn.hidden=true
+ if(stage===3){
+  const gate=stormCourse.find(e=>e.kind==='pass'&&e.at>=dist-1.05)
+  if(gate&&gate.at-dist<=36){
+   turn.hidden=false
+   const safe=x*gate.side>=2.2
+   turn.textContent=(gate.side<0?'← ひだり':'みぎ →')+(safe?'  ✓':'')
+   turn.classList.toggle('safe',safe)
+  }
+ }
  let cue=''
  for(let i=objects.length-1;i>=0;i--){
  let a=objects[i],p=a.m.position,k=a.kind,dx=abs(p.x-x),remove=false
@@ -500,7 +524,7 @@ function play(dt){
  if(p.z< -1&&p.z> -vel*(stage===3?.58:.53)){
  if(k==='wall'&&y<.25)cue=touch?'とぶ':'↑ とぶ'
  if((k==='bolt'||k==='demon')&&inReach&&!ready&&p.z>(stage===3?(k==='bolt'?-12:-13):-9))cue=touch?'きる':'J きる'
- if(k==='stone'&&dx<2.2)cue='↔ よける'
+ if(stage!==3&&k==='stone'&&dx<2.2)cue='↔ よける'
  }
  if(k==='back'){
  p.z-=dt*56;p.y+=(6-p.y)*dt*4;p.x+=(boss.position.x-p.x)*dt*5
@@ -521,16 +545,16 @@ function play(dt){
  if(remove){scene.remove(a.m);objects.splice(i,1)}
  }
  $('cue').textContent=cue;$('cue').hidden=!cue; $('hp').textContent='♥'.repeat(hp)+'♡'.repeat(5-hp);$('score').textContent=score.toLocaleString()+'てん';$('chain').textContent=combo>=2?combo+'かい れんぞく！':''
- $('stage').textContent=dist>=1200?(stage===3?'おにの おう':stage===2?'あおおに':'おに')+'　あと '+bhp+'かい':(stage===3?'３　おにの あらし':stage===2?'２　つきよの みずべ':dist<610?'あさの みずべ':'ゆうやけの みずべ')+'　'+Math.floor(dist)+'メートル'
- $('fill').style.width=(dist>=1200?bhp/bossHits():dist/1200)*100+'%'
+ $('stage').textContent=dist>=courseLength()?(stage===3?'おにの おう':stage===2?'あおおに':'おに')+'　あと '+bhp+'かい':(stage===3?'３　おにの あらし':stage===2?'２　つきよの みずべ':dist<610?'あさの みずべ':'ゆうやけの みずべ')+'　'+Math.floor(dist)+'メートル'
+ $('fill').style.width=(dist>=courseLength()?bhp/bossHits():dist/courseLength())*100+'%'
 }
 function draw(){
  let intro=state==='intro',portrait=cam.aspect<1,bob=.05*sin(t*6),drift=speed.value
  skyTime.value=t;dusk.value=stage>=2?1:state==='clear'?0:min(1,max(0,(dist-500)/680));scene.fog.color.set(0xffe8ca).lerp(new T.Color(stage===3?0xcb677a:stage===2?0x798aca:0xb78aa6),dusk.value)
  for(let i=0;i<5;i++)gates[i].position.z=10-((i*48+28-drift%240+240)%240)
  for(let o of islands)o.position.z=12-((o.userData.z+12-drift%256+256)%256)
- let show=dist>1110&&bhp>0;boss.visible=show
- if(show){boss.position.set(4*sin(t*1.3),7+sin(2*t),-38-max(0,1200-dist));halo.rotation.z=t*.62;king.rotation.z=blueFace.rotation.z=face.rotation.z=sin(t)*.14}
+ let show=dist>courseLength()-90&&bhp>0;boss.visible=show
+ if(show){boss.position.set(4*sin(t*1.3),7+sin(2*t),-38-max(0,courseLength()-dist));halo.rotation.z=t*.62;king.rotation.z=blueFace.rotation.z=face.rotation.z=sin(t)*.14}
  hero.position.set(intro?(portrait?.42:min(3.9,cam.aspect*1.72)):x,.17+y+bob,0)
  hero.visible=state==='dead'||hurt<=0||Math.floor(t*12)%3!==0
  hero.rotation.set(-vy*.013,intro?-.85:Math.PI-vx*.025,-vx*.023+sin(t*3)*.035)
