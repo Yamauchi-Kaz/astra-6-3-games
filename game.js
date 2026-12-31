@@ -222,6 +222,19 @@ for(let j=0;j<16;j++){let a=j*P/8;box(halo,gold,8*sin(a),8*cos(a),0,.8,.8,.27,P/
 bake(halo)
 let orb=group()
 mesh(orb,new T.TorusGeometry(.53,.089,12,40),gold,0,0,0,1,1,1);soft(orb,0xffdf48,0,0,0,.29,.44,.26);bake(orb)
+// A pale rim keeps the heart visible against the sunset.
+const heart=group(),shape=new T.Shape()
+shape.moveTo(0,.56)
+shape.bezierCurveTo(.47,1.29,1.45,.52,.83,-.22)
+shape.quadraticCurveTo(.62,-.5,0,-1)
+shape.quadraticCurveTo(-.62,-.5,-.83,-.22)
+shape.bezierCurveTo(-1.45,.52,-.47,1.29,0,.56)
+const heartGeo=new T.ExtrudeGeometry(shape,{depth:.19,bevelThickness:.08,bevelSize:.08,bevelSegments:3})
+mesh(heart,heartGeo,white,0,0,-.19,1.16,1.16,1)
+mesh(heart,heartGeo,0xff1655,0,0,.04,1,1,1)
+box(heart,white,0,.04,.34,.63,.16,.06)
+box(heart,white,0,.04,.34,.16,.63,.06)
+bake(heart)
 let wall=group()
 box(wall,ink,0,.56,0,18,1.06,.86);for(let y of [.22,.97])box(wall,red,0,y,.43,18,.21,.12)
 for(let j=-8;j<=8;j+=2){box(wall,gold,j,.56,.6,.45,.45,.06,P/4);spike(wall,red,j,1.29,0,.34,.69,.34)}
@@ -230,7 +243,7 @@ let stone=group()
 for(let j=-1;j<=1;j++){rock(stone,ink,j*.84,.1,0,1.31,j?2.4:4.4,1.6,-.3*j);rock(stone,0x445272,j*.84,.2,.25,1.08,j?2.2:4.3,1.35,-.3*j)}
 bake(stone)
 let bolt=group();rock(bolt,0xff3319,0,0,0,1,1,1.4);rock(bolt,0xfff1a8,0,0,.63,.61,.61,.91);mesh(bolt,new T.TorusGeometry(1.12,.1,6,22),orange,0,0,0,1,1,1);bake(bolt)
-for(let o of [wall,orb,demon,stone,bolt])scene.remove(o)
+for(let o of [wall,orb,demon,stone,bolt,heart])scene.remove(o)
 let wake=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xe0ffff,transparent:true,opacity:.83}),180),dummy=new T.Object3D;scene.add(wake);wake.frustumCulled=false
 let petals=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xff9ca6,side:T.DoubleSide}),340);scene.add(petals);petals.frustumCulled=false
 let motes=Array.from({length:340},()=>[r()*40-20,r()*16,r()*52,r()*5])
@@ -389,7 +402,7 @@ surface.onpointercancel=surface.onlostpointercapture=e=>{
 addEventListener('orientationchange',resetTouch)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()})
 function spawn(kind,u,h,z=-100){
- let m=({orb,demon,wall,stone,bolt})[kind].clone();scene.add(m);m.position.set(u,h,z);objects.push({kind,m,h})
+ let m=({orb,demon,wall,stone,bolt,heart})[kind].clone();scene.add(m);m.position.set(u,h,z);objects.push({kind,m,h})
 }
 // The bell trail bends toward the safe side before each rock.
 function moonWave(id,z){
@@ -426,14 +439,15 @@ const stormCourse=formations.flatMap((rows,i)=>{
  const side=[-1,-1,1,1,-1,-1][i]
  const first=origin+rows[split-1]+27
  const events=rows.map((offset,j)=>({at:origin+offset+(j>=split?bendLength:0),kind:'demon'}))
- events.splice(split,0,{at:first,kind:'pass',side},{at:first+42,kind:'pass',side:-side})
+ events.splice(split,0,{at:first,kind:'pass',side},{at:first+42,kind:'pass',side:-side,hasHeart:i%2===1})
  if(i+1<formations.length)events.push({at:origin+bendLength+(rows[rows.length-1]+180)/2,kind:'wall'})
  return events
 })
 function stormWave(){
- const {at,kind,side}=stormCourse[wave++]
+ const {at,kind,side,hasHeart}=stormCourse[wave++]
  if(kind==='wall')spawn(kind,0,0,dist-at)
  else if(kind==='pass'){
+  if(hasHeart)spawn('heart',side*6.65,1.65,dist-at-13)
   // Four overlapping rock hitboxes leave the outer 4.8 units open.
   for(const lane of [0,2.4,4.8,7])spawn('stone',-side*lane,0,dist-at)
   for(let j=-2;j<=2;j++)spawn('orb',side*4.8,1,dist-at+j*3)
@@ -511,7 +525,7 @@ function play(dt){
   if(gate&&gate.at-dist<=36){
    turn.hidden=false
    const safe=x*gate.side>=2.2
-   turn.textContent=(gate.side<0?'← ひだり':'みぎ →')+(safe?'  ✓':'')
+   turn.textContent=(gate.side<0?'← ひだり':'みぎ →')+(gate.hasHeart?'  ♥':'')+(safe?'  ✓':'')
    turn.classList.toggle('safe',safe)
   }
  }
@@ -531,7 +545,16 @@ function play(dt){
  if(p.z< -32){bhp--;gain(500);shake=.28;burst(p.x,6,-31,gold,48);note(92,.57,.22,32);remove=true;if(!bhp){score+=hp*1000;finish(true);return}}
  }else{
  p.z+=dt*(k==='bolt'?25:vel)
- if(k==='orb'){a.m.rotation.y=t*3+p.z*.05
+ if(k==='heart'){
+  p.y=a.h+.18*sin(t*5)
+  a.m.scale.setScalar(1+.08*sin(t*7))
+  if(dx<1.5&&abs(p.z)<1.6&&abs(p.y-y-1)<1.65){
+   const full=hp===5
+   hp=min(5,hp+1)
+   say(full?'♥ まんたん！':'♥ ＋１',.85)
+   burst(p.x,p.y,p.z,0xff4984,22);note(520,.28,.11,1040);remove=true
+  }
+ }else if(k==='orb'){a.m.rotation.y=t*3+p.z*.05
  if(dx<1.52&&abs(p.z)<1.35&&abs(p.y-y-1)<1.5){gain(50);note(660*2**((combo%6)/12));burst(p.x,p.y,p.z,gold,6);remove=true}}
  else{
  if(k==='demon')p.y=a.h+sin(t*4+p.x)*.32
