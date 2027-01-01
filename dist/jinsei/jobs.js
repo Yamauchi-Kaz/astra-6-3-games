@@ -32,10 +32,10 @@ const jobs=db.flatMap(([group,icon,rows])=>rows.map(([name,wage,type,edu,stat,mi
 const current=p=>jobs.find(j=>j.name===p.job);
 const rank=p=>[3,2,1,0].find(i=>p.xpYears>=[0,3,8,16][i]);
 function init(p){
- p.diploma??=0;p.certs??=[];p.jobHistory??=[];p.xpYears??=0;p.log??=[];
+ p.diploma??=0;p.degrees??=p.diploma?[p.diploma]:[];p.certs??=[];p.jobHistory??=[];p.xpYears??=0;p.log??=[];
 }
 const trained=(p,j)=>!j.cert||p.certs.includes(j.name);
-const ready=(p,j)=>p.age>=18&&p.diploma>=j.edu&&p.stats[j.stat]>=j.min&&trained(p,j);
+const ready=(p,j)=>!p.study&&p.age>=18&&qualified(p,j)&&p.stats[j.stat]>=j.min&&trained(p,j);
 const improve=(p,i,n)=>p.stats[i]=Math.min(100,p.stats[i]+n);
 const log=(p,t)=>p.log.push(Math.floor(p.age)+'歳　'+t);
 function join(p,j){
@@ -45,20 +45,33 @@ function join(p,j){
  if(!p.jobHistory.includes(j.name))p.jobHistory.push(j.name);
  log(p,j.name+'に'+(moving?'転職':'就職')+'！');
 }
-function school(p,edu){
- if(p.diploma>=edu||p.age<18)return;
- if(p.age>=22&&!p.firstDegree){p.firstDegree=true;}else {
-   let cost=[0,70,160,330][edu]-[0,70,160,330][p.diploma];
-   if(p.money<cost)return;
-   p.money-=cost;
- }
- let old=p.diploma;
- p.diploma=edu;
- improve(p,0,[0,5,12,20][edu]-[0,5,12,20][old]);
- improve(p,4,[0,10,14,16][edu]-[0,10,14,16][old]);
- log(p,schools[edu]+'の課程を修了');
+const years=[0,2,4,6], tuition=[0,70,160,330]
+const fee=(p,e)=>p.age>=22&&!p.firstDegree&&!p.degrees.length?0:tuition[e]
+const eligible=(p,e)=>!p.study&&p.age>=18&&!p.degrees.includes(e)&&p.age+years[e]<=65
+function school(p,e){
+ if(!eligible(p,e)||p.money<fee(p,e))return false
+ p.money-=fee(p,e);p.firstDegree=true
+ if(current(p))log(p,p.job+'を退職')
+ p.job='未就業';p.xpYears=0;p.lastTax=p.lastPay=0
+ p.study={course:e,until:p.age+years[e]}
+ log(p,schools[e]+'に入学')
+ return true
 }
-const fee=(p,e)=>p.age>=22&&!p.firstDegree?0:[0,70,160,330][e]-[0,70,160,330][p.diploma];
+// Only a completed course can grant a qualification. Process it before the career prompt.
+window.graduate=p=>{
+ init(p)
+ if(!p.study||p.age<p.study.until)return ''
+ const e=p.study.course
+ p.study=null;p.degrees.push(e);p.diploma=Math.max(p.diploma,e)
+ improve(p,0,[0,5,12,20][e]);improve(p,4,[0,12,14,6][e])
+ log(p,schools[e]+'を卒業！')
+ return schools[e]
+}
+window.occupation=p=>p.study?schools[p.study.course]+'生':p.age<18?'学生':p.job
+function qualified(p,j){
+ if(j.group==='技術'&&j.edu===1)return p.degrees.includes(1)||p.degrees.includes(2)
+ return p.diploma>=j.edu
+}
 const progress=p=>[p.correct||0,Object.keys(p.shops||{}).length,new Set(p.visits||[]).size];
 function reward(p,j){
  const [answers,shops,towns]=progress(p);
@@ -76,7 +89,7 @@ function annual(p,j){
 window.pay=(g,p)=>{
  init(p);
  const j=current(p),dt=g.dt||1;
- if(!j||p.age<18){p.lastPay=0;p.lastTax=0;return 0}
+ if(p.study||!j||p.age<18){p.lastPay=0;p.lastTax=0;return 0}
  const r=rank(p);
  let rate=annual(p,j);
  if(j.type===2)rate*=Math.random()<.14+p.stats[5]/1000?3.1:.64;
@@ -93,14 +106,15 @@ window.pay=(g,p)=>{
  return p.lastPay;
 };
 function computer(p){
- if(p.age<18)return;
+ if(p.age<18||p.study)return;
  const style=p.style||0;
- if(p.diploma<2&&fee(p,2)<=p.money*.55)school(p,2);
+ const course=[2,0,0,3,2,0,0,1][style];
+ if(!current(p)&&course&&!p.diploma&&fee(p,course)<=p.money*.7&&school(p,course))return;
  const talent=[1,0,3,3,0,2,5,4][style];
  if(p.money>=90&&p.stats[talent]<90){improve(p,talent,10);p.money-=45}
  let best=current(p),score=best?annual(p,best)+55:0;
  for(const j of jobs){
-  if(j.edu>p.diploma||j.min>p.stats[j.stat]||(!trained(p,j)&&p.money<25))continue;
+  if(!qualified(p,j)||j.min>p.stats[j.stat]||(!trained(p,j)&&p.money<25))continue;
   let fav=['交通','公共','ビジネス','医療','技術','芸能','スポーツ','創作'][style]
   let value=annual(p,j)+(talent===j.stat?320:0)+(j.type===[1,0,3,0,4,2,2,1][style]?230:0)+(j.group===fav?520:0);
   if(value>score){best=j;score=value}
@@ -132,7 +146,7 @@ window.career=(g,p,done=()=>{})=>{
  const msg=(s,next)=>{notice=s;next()};
  function show(title,body,back){
   const j=current(p);
-  const info=(j?j.icon+' '+j.name+'／'+ranks[rank(p)]:p.age<18?'学生':'未就業')+'　'+(schools[p.diploma]||'')+'　'+Math.floor(p.money).toLocaleString()+'万円';
+  const info=(j?j.icon+' '+j.name+'／'+ranks[rank(p)]:occupation(p))+'　'+(p.degrees.length?'最終学歴：'+schools[p.degrees.at(-1)]+'卒　':'')+'　'+Math.floor(p.money).toLocaleString()+'万円';
   pop(title,'<div id="jobpage" class="jobui"><b>'+info+'</b>'+(notice?'<div class="feedback">'+notice+'</div>':'')+body+'</div>',back?[['もどる',back],['旅に戻る',finish]]:[['旅に戻る',finish]]);
   notice='';
   const currentEvents=events;events=[];
@@ -140,9 +154,14 @@ window.career=(g,p,done=()=>{})=>{
  }
  const stats=()=>'<div class="statline">'+abilities.map((a,i)=>'<span>'+a+' '+p.stats[i]+'</span>').join('')+'</div>';
  function main(){
+  if(p.study){
+    const left=Math.ceil((p.study.until-p.age)*12)
+    show('在学中',stats()+'<h3>'+schools[p.study.course]+'に通っています</h3><p>'+Math.floor(p.study.until)+'歳で卒業予定（あと'+(left>=12?Math.floor(left/12)+'年':'')+(left%12?left%12+'か月':'')+'）</p>卒業すると仕事をえらべます。今は旅をしながら能力をのばそう。'+row([btn('📚 能力をのばす',()=>train(main))]),null)
+    return
+  }
   const j=current(p),open=jobs.filter(k=>ready(p,k)).sort((a,b)=>annual(p,b)-annual(p,a));
   let menu=[btn('🔎 仕事をさがす<small>分野からえらぶ</small>',groups,true),btn('📚 能力をのばす<small>得意なことを増やす</small>',train)];
-  if(p.age>=18&&p.diploma<3)menu.push(btn('🎓 進学する<small>新しい仕事がひらく</small>',learn));
+  if([1,2,3].some(e=>eligible(p,e)))menu.push(btn('🎓 進学する<small>新しい仕事がひらく</small>',learn));
   if(open.length)menu.push(btn('💡 おすすめ<small>'+open[0].name+'をみる</small>',()=>detail(open[0],main),!j));
   const payText=j?'年収の目安 '+annual(p,j)+'万円　前回の手取り '+(p.lastPay||0)+'万円（税 '+(p.lastTax||0)+'万）':'18歳から、条件に合う仕事をえらべます。';
   show('しごとと進路',stats()+payText+row(menu),null);
@@ -156,14 +175,14 @@ window.career=(g,p,done=()=>{})=>{
  function detail(j,back){
   const next=()=>detail(j,back),need=[];
   if(p.age<18)need.push('18歳');
-  if(j.edu>p.diploma)need.push(schools[j.edu]+'修了');
+  if(!qualified(p,j))need.push(j.group==='技術'&&j.edu===1?'専門学校か大学を卒業':schools[j.edu]+'卒業');
   if(p.stats[j.stat]<j.min)need.push(abilities[j.stat]+j.min);
   if(!trained(p,j))need.push(j.cert);
   const hints=['安定した給料','昇進で大きく昇給','大ヒットで収入が約3倍','業績で収入が上下','旅とクイズで成果報酬'];
   const perks=['クイズ','クイズ','訪問都市','お店','クイズ','訪問都市','お店','訪問都市','お店','旅とクイズ','訪問都市'];
   let menu=[];
   if(!need.length&&j.name!==p.job)menu.push(btn(current(p)?'転職する':'就職する',()=>{join(p,j);msg('おめでとう！ '+j.name+'になったよ。',main)},true));
-  if(j.edu>p.diploma&&p.age>=18)menu.push(btn('進学する',()=>learn(next)));
+  if(!qualified(p,j)&&[1,2,3].some(e=>eligible(p,e)))menu.push(btn('進学する',()=>learn(next,j)));
   if(j.min>p.stats[j.stat])menu.push(btn('能力をのばす',()=>train(next)));
   if(need.length===1&&!trained(p,j))menu.push(btn(j.cert+'に挑戦（25万）',()=>{if(p.money<25)return msg('あと'+Math.ceil(25-p.money)+'万円必要です',next);p.money-=25;p.certs.push(j.name);log(p,j.name+'の資格を取得');msg('合格！ 仕事をえらべるよ。',next)},true));
   show(j.icon+' '+j.name,stats()+'年収の目安 '+annual(p,j)+'万円・'+hints[j.type]+'<br>'+perks[db.findIndex(d=>d[0]===j.group)]+'で年収アップ（現在＋'+reward(p,j)+'万円）<br><b>'+(need.length?'あと必要なのは '+need.join('・'):p.job===j.name?'今の仕事です':'条件クリア！')+'</b>'+row(menu),back)
@@ -171,8 +190,12 @@ window.career=(g,p,done=()=>{})=>{
  function train(back=main){
   show('能力をのばす',stats()+'ひとつの能力を＋10（45万円）'+row(abilities.map((a,i)=>btn(a+' '+p.stats[i],()=>{if(p.stats[i]>=100)return msg('すでに満点です',()=>train(back));if(p.money<45)return msg('45万円たまったら来てね',()=>train(back));p.money-=45;improve(p,i,10);msg(a+'が'+p.stats[i]+'になった！',()=>train(back))})),true),back)
  }
- function learn(back=main){
-  show('進学する',stats()+'働きながら学び、知力と創造力をのばそう。<br>ゲームではすぐに課程を修了できます。'+row([1,2,3].filter(e=>e>p.diploma).map(e=>btn(schools[e]+'<small>'+fee(p,e)+'万円</small>',()=>{if(p.money<fee(p,e))return msg('お金が足りません',()=>learn(back));school(p,e);msg('おめでとう！ '+schools[e]+'を修了しました。',back)})),true),back)
+ function learn(back=main,goal=null){
+  const courses=[1,2,3].filter(e=>eligible(p,e)&&(!goal||qualified({...p,diploma:Math.max(p.diploma,e),degrees:[...p.degrees,e]},goal)))
+  show('進学する',stats()+'卒業までは就職できず、お給料は出ません。'+(current(p)?'<br>進学すると今の仕事を退職します。':'')+'<p>エンジニアは専門学校か大学、医師は医大を卒業しよう。</p>'+row(courses.map(e=>btn(schools[e]+'（'+years[e]+'年）<small>学費 '+fee(p,e)+'万円</small>',()=>{
+    if(p.money<fee(p,e))return msg('お金が足りません',()=>learn(back,goal))
+    show(schools[e]+'に進学する？','学費 '+fee(p,e)+'万円 ／ '+years[e]+'年間<br>卒業するまで就職はできません。'+(current(p)?'<p>今の仕事を退職します。</p>':'')+row([btn('入学する',()=>{if(school(p,e))msg('入学おめでとう！',main)},true)]),()=>learn(back,goal))
+  })),true),back)
  }
  main();
 };

@@ -68,7 +68,7 @@ function place(i){return i<N?PLACES[i][0]:tiles[nodes[i].type]}
 function rank(p){return 1+g.players.filter(q=>assets(g,q)>assets(g,p)).length}
 function setHud(){
  let p=P(),idle=!busy&&!p.bot,roll=phase==='choice',d=dist[p.pos]
- hud.innerHTML='<div id="top"><button class="who" style="border-left:6px solid '+colors[g.turn]+'" onclick="if(!busy)statusView()">'+face(p.face)+'<div>'+p.name+'　'+Math.floor(p.age)+'歳<br><small>'+(p.bot?'COM ': '')+(p.age<18?'学生':p.job)+'・'+seasons[g.round%4]+'</small></div></button><button class="dest" onclick="focus(g.goal)">⚑　'+place(g.goal)+'　<b>あと '+d+' マス</b></button><button onclick="if(!busy&&!paths.length)ranking()">'+rank(p)+'位　'+money(assets(g,p))+'<br><small>手持ち '+money(p.money)+'</small></button><button onclick="pauseMenu()">☰</button></div><div id="rail"><button onclick="scale=Math.min(3,scale*1.45)">＋</button><button onclick="scale=Math.max(.035,scale/1.45)">−</button><button onclick="focus(P().pos)">◎</button><button onclick="fit(idx(N))">🗾</button></div><div id="bot"><div class="row"><span class="pill">'+(g.round+1)+' / '+g.total+'<br><small>'+modes[g.mode]+'</small></span>'+(idle&&!roll?'<button onclick="bag()">🎒 もちもの</button><button onclick="tasks()">🏆 目標</button>':'')+'</div>'+(idle?roll?'<button onclick="routesList()">🎲 '+p.roll+'　行き先一覧</button><button class="gold" onclick="pick(P().recommend)">おまかせ</button><button class="hot roll" onclick="move(best)">ここへ行く › ' +place(best)+'</button>':'<button onclick="menu()">旅メニュー</button><button class="hot roll" onclick="rollDice()">🎲 サイコロ '+(p.dice>1?'×'+p.dice:'')+'</button>':'<span class="pill">'+(p.bot?p.name+'「'+['一番のりだ！','こつこついこう','お店をさがそう','いい旅だね','クイズはまかせて','どこへ行こうかな','勝負だ！','つぎの一手は…'][p.style]+'」':'移動中…')+'</span>')+'</div>'
+ hud.innerHTML='<div id="top"><button class="who" style="border-left:6px solid '+colors[g.turn]+'" onclick="if(!busy)statusView()">'+face(p.face)+'<div>'+p.name+'　'+Math.floor(p.age)+'歳<br><small>'+(p.bot?'COM ': '')+occupation(p)+'・'+seasons[g.round%4]+'</small></div></button><button class="dest" onclick="focus(g.goal)">⚑　'+place(g.goal)+'　<b>あと '+d+' マス</b></button><button onclick="if(!busy&&!paths.length)ranking()">'+rank(p)+'位　'+money(assets(g,p))+'<br><small>手持ち '+money(p.money)+'</small></button><button onclick="pauseMenu()">☰</button></div><div id="rail"><button onclick="scale=Math.min(3,scale*1.45)">＋</button><button onclick="scale=Math.max(.035,scale/1.45)">−</button><button onclick="focus(P().pos)">◎</button><button onclick="fit(idx(N))">🗾</button></div><div id="bot"><div class="row"><span class="pill">'+(g.round+1)+' / '+g.total+'<br><small>'+modes[g.mode]+'</small></span>'+(idle&&!roll?'<button onclick="bag()">🎒 もちもの</button><button onclick="tasks()">🏆 目標</button>':'')+'</div>'+(idle?roll?'<button onclick="routesList()">🎲 '+p.roll+'　行き先一覧</button><button class="gold" onclick="pick(P().recommend)">おまかせ</button><button class="hot roll" onclick="move(best)">ここへ行く › ' +place(best)+'</button>':'<button onclick="menu()">旅メニュー</button><button class="hot roll" onclick="rollDice()">🎲 サイコロ '+(p.dice>1?'×'+p.dice:'')+'</button>':'<span class="pill">'+(p.bot?p.name+'「'+['一番のりだ！','こつこついこう','お店をさがそう','いい旅だね','クイズはまかせて','どこへ行こうかな','勝負だ！','つぎの一手は…'][p.style]+'」':phase==='roll'?'サイコロをふっています':'移動中…')+'</span>')+'</div>'
 }
 function pauseMenu(){if(!busy){if(phase==='choice')return pop('行き先をえらぼう','赤いマスをタップ。オレンジの線がえらんだ道だよ。',[['もどる',closePop],['設定',()=>settings(closePop)]]);return menu()}
  if(P().bot){paused=true;say('手番のあとに一時停止します')} }
@@ -78,7 +78,7 @@ function menu(){
  pop('旅メニュー','<div class="row">'+face(p.face)+p.name+'　'+money(p.money)+'　♥ '+Math.round(p.happy)+'</div><p class="sub">📰 '+g.news+'</p><div class="grid">'+(p.bot||!g.ready?'':'<button onclick="career(g,P(),resume)">💼 進学・しごと</button><button onclick="family(g,P(),resume,true)">🏠 家族・出会い</button><button onclick="bank(g,P(),resume)">💰 お金・経営</button><button onclick="tasks()">🏆 称号の換金</button>')+'<button onclick="libraryView(menu)">📖 旅のずかん</button><button onclick="ranking()">🏅 順位・交代</button><button onclick="statusView()">📷 旅の記録</button><button onclick="settings(menu)">⚙ 音・はやさ</button>'+(g.practice?'':'<button onclick="saves(true)">💾 セーブ</button>')+'<button onclick="quit()">タイトルへ</button></div>',[['旅にもどる',resume]])
 }
 function quit(){pop('タイトルにもどる？',g.practice?'練習を終了します。':'現在の手番を自動保存します。',[['保存して終了',()=>{save(0);title()}],['やめる',menu]])}
-function ranking(){pop('みんなの資産',g.players.map((q,i)=>'<div class="card">'+face(q.face)+'　'+rank(q)+'位 '+q.name+' '+money(assets(g,q))+'　<button onclick="g.players['+i+'].bot=!g.players['+i+'].bot;ranking()">'+(q.bot?'COM → 人間':'人間 → COM')+'</button><br><small>目的地まで '+dist[q.pos]+' マス　'+q.job+'</small></div>').join(''),[['もどる',resume]])}
+function ranking(){pop('みんなの資産',g.players.map((q,i)=>'<div class="card">'+face(q.face)+'　'+rank(q)+'位 '+q.name+' '+money(assets(g,q))+'　<button onclick="g.players['+i+'].bot=!g.players['+i+'].bot;ranking()">'+(q.bot?'COM → 人間':'人間 → COM')+'</button><br><small>目的地まで '+dist[q.pos]+' マス　'+occupation(q)+'</small></div>').join(''),[['もどる',resume]])}
 function statusView(){let p=P();pop(p.name+'の旅',face(p.face)+'　'+place(p.pos)+'　'+Math.floor(p.age)+'歳　♥ '+Math.round(p.happy)+'<p>'+p.visits.length+'都市 ／ 正解 '+p.correct+'問 ／ 目的地 '+p.goals+'回</p>'+(p.monk?'サンゾー同行中・親しさ '+p.monk+'<br>':'')+'<div class="card">'+p.log.slice().reverse().join('<br>')+'</div>',[['もどる',closePop]])}
 function bag(){bagView(g,P(),()=>{closePop();if(P().joined){P().joined=false;meet(resume)}else resume()})}
 function missions(p){
@@ -111,6 +111,7 @@ function begin(){
  }
  if(g.ready)return ready()
  p.age=g.start+g.round*g.dt
+ let degree=graduate(p)
  let before=p.money
  function life(){
  if([6,12,16].includes(p.age)){
@@ -127,9 +128,9 @@ function begin(){
  if(g.practice)return notice()
  family(g,p,notice)
  }
- if(!g.practice&&([18,22,30,45].some(x=>p.age>=x&&p.age-g.dt<x)||(p.bot&&p.age>=18&&p.job==='未就業'))){
+ if(!g.practice&&!p.study&&(degree||[18,22,30,45].some(x=>p.age>=x&&p.age-g.dt<x)||(p.bot&&p.age>=18&&p.job==='未就業'))){
  if(p.bot)career(g,p,life)
- else pop('新しい一歩　'+Math.floor(p.age)+'歳',face(p.face)+'<p>'+p.name+'の進路をえらぼう。</p>仕事をすると、毎年お給料をもらえます。',[['仕事・進学を見る',()=>career(g,p,life)],['あとで',()=>{closePop();life()}]])
+ else pop((degree?degree+'を卒業！　':'新しい一歩　')+Math.floor(p.age)+'歳',face(p.face)+'<p>'+p.name+'の進路をえらぼう。</p>仕事をすると、毎年お給料をもらえます。',[['仕事・進学を見る',()=>career(g,p,life)],['あとで',()=>{closePop();life()}]])
  }else if(p.age<18&&!g.practice&&[12,16].includes(p.age)){
  let study=k=>{closePop();p.stats[k]=Math.min(100,p.stats[k]+20);p.log.push(['科学部','運動部','美術部','放送部','工作クラブ','旅クラブ'][k]+'を体験');life()}
  if(p.bot)study(p.style%6)
@@ -150,13 +151,32 @@ function routes(start,n){
 }
 function score(i,p,depth=0){
  let v=nodes[i];return {distance:dist[i],goal:i===g.goal,profit:v.type===0?160:v.type===5?-100:i<N?90:0,mission:p.missions[0]?.i===i,newPlace:i<N&&!p.visits.includes(i),quiz:v.type===3,risk:v.type===5?1:0,shop:i<N,fun:v.type===1?1:.3,next:depth?v.a.map(j=>score(j,p,depth-1)):[]}}
+// Each face has its own pips. The outer roll returns to zero; the inner cube points the sampled face forward.
+const pipLayouts=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]]
+const sides=['','rotateY(0deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)']
+function die(v,i){
+ const faces=sides.slice(1).map((rot,k)=>'<div class="side" style="transform:'+rot+' translateZ(calc(var(--die) / 2))">'+pipLayouts[k+1].map(n=>'<i style="grid-area:'+Math.ceil(n/3)+' / '+((n-1)%3+1)+'"></i>').join('')+'</div>').join('')
+ return '<div class="die"><div class="tumble" style="--spin:'+(i%2?360:-360)+'deg"><div class="cube" style="transform:'+sides[[0,1,5,4,3,2,6][v]]+'">'+faces+'</div></div></div>'
+}
+async function showDice(rolls,total,speed){
+ const box=$('toast')
+ clearTimeout(toastTimer)
+ box.className='dice'
+ box.style.opacity=1
+ box.style.setProperty('--duration',Math.round(600*speed)+'ms')
+ box.innerHTML='<div class="tray" aria-hidden="true">'+rolls.map(die).join('')+'</div><strong>'+(rolls.length>1?rolls.join(' ＋ ')+' ＝ ':'')+total+' マス</strong>'
+ await delay(Math.round(600*speed)+Math.max(460,Math.round(650*speed)))
+ box.style.opacity=0
+}
 async function rollDice(){
  if(phase!=='ready')return
  let p=P();busy=true;phase='roll';setHud();focus(p.pos)
  let rolls=idx(p.slow?1:p.dice).map(()=>p.slow?1:1+Math.floor(Math.random()*6));p.slow=0;p.dice=1;let n=rolls.reduce((a,b)=>a+b)
- Music.fx('roll');say('🎲　'+rolls.join(' ＋ ')+(rolls.length>1?' ＝ '+n:'')+' マス',Math.max(100,760*mult()));if(mult()){
- if(!p.bot){$('toast').className='dice';$('toast').innerHTML=rolls.map(r=>'<i>'+String.fromCharCode(9855+r)+'</i>').join('')}
- await delay(810*mult())}
+ Music.fx('roll')
+ if(mult()){
+   if(!p.bot)await showDice(rolls,n,mult())
+   else {say(rolls.join(' ＋ ')+' → '+n+' マス',Math.round(760*mult()));await delay(810*mult())}
+ }
  paths=routes(p.pos,n);let choices=Object.keys(paths).map(Number)
  if(p.bot){let index=think({options:choices.map(i=>score(i,p,p.level>=3?2:0)),level:p.level,style:p.style,turns:g.total-g.round});return move(choices[index])}
  busy=false;p.roll=n;phase='choice';best=choices.sort((a,b)=>dist[a]-dist[b]||Number(b<N)-Number(a<N))[0];p.recommend=best;route=paths[best];fit([p.pos,...route]);setHud()
@@ -225,7 +245,7 @@ function finish(){
  if(!p.bot&&!g.practice)collect(p,p.city,false)
  function advance(){
  closePop();g.ready=false
- if(++g.turn>=g.players.length){g.turn=0;g.round++;if(g.round>=g.total){if(!g.practice)g.players.forEach(q=>q.age=65);return endGame()};marketTick(g)}
+ if(++g.turn>=g.players.length){g.turn=0;g.round++;if(g.round>=g.total){if(!g.practice)g.players.forEach(q=>{q.age=65;graduate(q)});return endGame()};marketTick(g)}
  save(0);if(paused){busy=false;return menu()}begin()
  }
  if(!p.bot&&summary.length){Music.fx('good');msg('おめでとう！',summary.join('<br>'),advance)}else advance()
@@ -243,7 +263,7 @@ function endGame(){
  album(0)
 }
 function album(i){let p=g.players[i]
- pop(p.name+'の人生アルバム',face(p.face)+'　'+p.job+'　'+p.visits.length+'都市　正解 '+p.correct+'問<div class="card" style="max-height:32vh;overflow:auto">'+p.log.join('<br>')+'</div><p>'+Object.keys(p.awards).join(' ・ ')+'</p>総資産 '+money(p.before)+'　<big>称号 ＋'+money(p.bonus)+'</big>',[[i+1<g.players.length?'次の旅人':'結果発表',()=>i+1<g.players.length?album(i+1):results()]])}
+ pop(p.name+'の人生アルバム',face(p.face)+'　'+occupation(p)+'　'+p.visits.length+'都市　正解 '+p.correct+'問<div class="card" style="max-height:32vh;overflow:auto">'+p.log.join('<br>')+'</div><p>'+Object.keys(p.awards).join(' ・ ')+'</p>総資産 '+money(p.before)+'　<big>称号 ＋'+money(p.bonus)+'</big>',[[i+1<g.players.length?'次の旅人':'結果発表',()=>i+1<g.players.length?album(i+1):results()]])}
 function results(){Music.fx('good');pop(g.practice?'れんしゅう できたね！':'🎊 最終結果',g.players.slice().sort((a,b)=>assets(g,b)-assets(g,a)).map(p=>'<div class="card">'+face(p.face)+' <b>'+rank(p)+'位　'+p.name+'</b>　<big>'+money(assets(g,p))+'</big><br><small>'+p.visits.length+'都市 ・ お店 '+Object.keys(p.shops).length+'件 ・ 称号 '+Object.keys(p.awards).length+'個</small></div>').join(''),[['タイトルへ',title],['アルバム',()=>album(0)]])}
 title()
 requestAnimationFrame(frame)

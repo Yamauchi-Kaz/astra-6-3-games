@@ -54,10 +54,6 @@ p{margin:.55em 0}h3{margin:.55em 0}
 @media(orientation:portrait){#rotate{display:grid;place-content:center}}
 @media(max-height:480px){#top button{font-size:12px}#sheet{width:min(93%,46rem)}#body{padding:.68rem}#actions{padding:.45em .8em .75em}#bot button{padding:.55em .7em}#rail{top:24%}#logo{top:4%}#main{top:56%}}
 @media(min-aspect-ratio:21/10){#home{background-size:100% 100%}}
-#toast.dice{font-size:1rem;background:transparent;display:flex;gap:1vw;filter:drop-shadow(0 5px 5px #17385555)}
-.dice i{font-style:normal;width:clamp(42px,7vw,95px);aspect-ratio:1;border-radius:22%;display:grid;place-items:center;font-size:clamp(35px,6.8vw,90px);line-height:1;color:#183c54;background:linear-gradient(#fff,#fff8d7);box-shadow:0 .08em #deb871;animation:spin .44s ease-out}
-.dice i:first-child{color:#ed482b}
-@keyframes spin{0%{transform:translateY(-60px) rotate(-160deg) scale(.7)}65%{transform:translateY(7px) rotate(20deg)}85%{transform:translateY(-10px) rotate(-5deg)}}
 .fetti{position:fixed;top:-2vh;width:10px;height:17px;pointer-events:none;z-index:9;animation:rain 1.8s ease-in forwards}
 @keyframes rain{to{transform:translate(35px,105vh) rotate(540deg) rotateY(660deg)}}
 #actions button:only-child{max-width:22rem}
@@ -65,3 +61,16 @@ p{margin:.55em 0}h3{margin:.55em 0}
 @media(max-width:720px){#bot,#top{gap:.35em}#top button{padding:.3em .5em;font-size:11px}#bot button{font-size:12px}#bot button.roll{font-size:14px}#main{width:36%;left:5%}}
 @media(max-aspect-ratio:3/2){#home{background-size:100% 100%}#main{width:36%}}
 #backPlaza{position:absolute;left:max(2vw,env(safe-area-inset-left));bottom:max(2vh,env(safe-area-inset-bottom));background:#123957ed;color:white;font-size:14px;border-radius:2rem;text-decoration:none;padding:.5em 1em;border:2px solid white;box-shadow:0 2px 6px #19345566}@media(max-height:550px){#backPlaza{bottom:auto;top:2vh;left:auto;right:max(2vw,env(safe-area-inset-right))}}
+#toast.dice{--die:min(10vw,16vh,90px);padding:1.3rem 1.7rem .8rem;background:#0c314df2;color:#ffe497;box-shadow:0 6px 22px #05263d50;border:2px solid #ffffff95}
+.tray{display:flex;justify-content:center;gap:calc(var(--die)*.36);margin:.45rem 0 1rem}
+.die,.tumble,.cube,.side{width:var(--die);height:var(--die)}
+.die{perspective:calc(var(--die)*7)}
+.tumble,.cube{position:relative;transform-style:preserve-3d}
+.tumble{animation:tumble var(--duration) cubic-bezier(.17,.66,.37,1) both}
+.side{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;padding:9%;background:linear-gradient(140deg,#fff,#ffefd0);border-radius:4%;box-shadow:inset 0 0 0 1px #dfc299,inset 0 -3px 4px #d5ab6466;backface-visibility:hidden}
+.side i{background:#18324e;border-radius:50%;width:75%;aspect-ratio:1}
+.side:first-child i{width:120%;background:#e84429}
+@keyframes tumble{0%{transform:translateY(-40%) rotateX(-450deg) rotateY(var(--spin))}70%{transform:translateY(4%) rotateX(18deg) rotateY(-18deg)}85%{transform:translateY(-6%) rotateX(-8deg) rotateY(6deg)}100%{transform:translateY(0) rotateX(0deg) rotateY(0deg)}}
+#toast.dice strong{display:block;font-size:min(4.5vw,5.2vh,24px);white-space:nowrap;animation:reveal .1s var(--duration) both}
+@keyframes reveal{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.tumble,#toast.dice strong{animation:none}}
