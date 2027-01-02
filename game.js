@@ -214,6 +214,19 @@ mask(demon)
 let boss=group(),face=demon.clone();boss.add(face);face.scale.setScalar(4)
 const king=mask(group(boss),3)
 king.scale.setScalar(4.8);king.visible=false
+// Keep the procedural model available until the portrait has decoded.
+const portraitArt=new Image()
+let kingArt=null
+portraitArt.onload=()=>{
+ const texture=new T.Texture(portraitArt)
+ texture.colorSpace=T.SRGBColorSpace;texture.needsUpdate=true
+ kingArt=new T.Mesh(new T.PlaneGeometry(19,19),new T.MeshBasicMaterial({
+  map:texture,alphaTest:.35,fog:false
+ }))
+ kingArt.position.z=1
+ boss.add(kingArt)
+}
+portraitArt.src='./oni-king.webp'
 const blueFace=mask(group(boss),true)
 blueFace.scale.setScalar(4);blueFace.visible=false
 let halo=group(boss,0,0,-1)
@@ -244,16 +257,20 @@ for(let j=-1;j<=1;j++){rock(stone,ink,j*.84,.1,0,1.31,j?2.4:4.4,1.6,-.3*j);rock(
 bake(stone)
 let bolt=group();rock(bolt,0xff3319,0,0,0,1,1,1.4);rock(bolt,0xfff1a8,0,0,.63,.61,.61,.91);mesh(bolt,new T.TorusGeometry(1.12,.1,6,22),orange,0,0,0,1,1,1);bake(bolt)
 for(let o of [wall,orb,demon,stone,bolt,heart])scene.remove(o)
-// One mirrored hitbox per curtain, even where multiple flames overlap.
-const inferno=new T.Group()
-for(let i=0;i<6;i++){
- const u=2.25-i*1.9,h=5.8+1.3*cos(i*4)
- spike(inferno,0x542080,u,h/2,0,1.34,h,1.2,.08*sin(i))
- spike(inferno,0xe239fc,u,h*.35,.56,.96,h*.75,.87,-.12*cos(i))
- spike(inferno,0xffcbff,u,h*.22,1,.6,h*.45,.54)
+// One wave has a single impact time, regardless of how many spikes it carries.
+const shard=new T.Group()
+rock(shard,0x350755,0,0,0,1.24,1.24,1.24)
+for(let j=0;j<8;j++){
+ const angle=j*P/4
+ spike(shard,0xc449ff,-sin(angle)*1.24,cos(angle)*1.24,0,.44,1.56,.45,angle)
 }
-box(inferno,0xbc37ff,-2.5,.06,0,11.5,.16,2.6)
-bake(inferno)
+mesh(shard,new T.TorusGeometry(.89,.12,6,26),0xfd60ff,0,0,.9,1,1,1)
+rock(shard,0xffdfff,0,0,1.16,.23,.62,.16)
+bake(shard)
+const warning=new T.Group()
+mesh(warning,new T.TorusGeometry(1.43,.105,5,24),0xff52ff,0,.12,0,1,1,1,0,P/2)
+for(const sign of [-1,1])box(warning,0xffbaff,0,.11,0,2.15,.08,.17,0,0,sign*P/4)
+bake(warning)
 let wake=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xe0ffff,transparent:true,opacity:.83}),180),dummy=new T.Object3D;scene.add(wake);wake.frustumCulled=false
 let petals=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xff9ca6,side:T.DoubleSide}),340);scene.add(petals);petals.frustumCulled=false
 let motes=Array.from({length:340},()=>[r()*40-20,r()*16,r()*52,r()*5])
@@ -304,8 +321,8 @@ function start(){
  face.visible=stage===1;blueFace.visible=stage===2
  petals.material.color.set(stage===3?0xff752d:stage===2?0xffee88:0xff9ca6)
  for(let a of objects)scene.remove(a.m);objects=[]
- dist=x=vx=y=vy=combo=attack=cool=hurt=shake=wave=volley=tick=beat=0
- $('swipe').hidden=false;speed.value=0;score=checkpoint;hp=5;bhp=bossHits();next=42;shot=2
+ dist=x=vx=y=vy=combo=attack=cool=hurt=shake=wave=volley=kingStep=kingRound=tick=beat=0
+ $('swipe').hidden=false;speed.value=0;score=checkpoint;hp=5;bhp=bossHits();next=42;shot=stage===3?.6:2
  say(stage===3?'３たい まとめて きれ！':stage===2?'すずを おいかけよう！':'すずを あつめよう！');note(440,.55,.13,880)
  }
  state='play';ui()
@@ -313,7 +330,7 @@ function start(){
 function pause(){
  if(state==='pause')return start()
  if(state!=='play')return
- state='pause';$('title').textContent='おやすみ';$('label').textContent='つづける';$('sub').textContent=stage===3?'いわは すずの ほうへ よけよう！\nおには きって、さくは とぼう！':'おにと ひのたまは きろう！\nあかい さくは とびこえよう！';ui()
+ state='pause';$('title').textContent='おやすみ';$('label').textContent='つづける';$('sub').textContent=stage===3&&dist>=courseLength()?'むらさきは よける！　あかは きる！\nはさまれたら まんなかへ！':stage===3?'いわは すずの ほうへ よけよう！\nおには きって、さくは とぼう！':'おにと ひのたまは きろう！\nあかい さくは とびこえよう！';ui()
 }
 function finish(win){
  state=win?(stage<3?'clear':'win'):'dead';record=max(record,score);try{localStorage.kasumiBest=record}catch{}
@@ -412,7 +429,7 @@ surface.onpointercancel=surface.onlostpointercapture=e=>{
 addEventListener('orientationchange',resetTouch)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()})
 function spawn(kind,u,h,z=-100){
- let m=({orb,demon,wall,stone,bolt,heart,inferno})[kind].clone();scene.add(m);m.position.set(u,h,z);objects.push({kind,m,h})
+ let m=({orb,demon,wall,stone,bolt,heart})[kind].clone();scene.add(m);m.position.set(u,h,z);objects.push({kind,m,h})
 }
 // The bell trail bends toward the safe side before each rock.
 function moonWave(id,z){
@@ -490,6 +507,46 @@ function damage(amount=1){
  if(hurt>0)return;hp=max(0,hp-amount);combo=0;hurt=stage===3?.74:1.55;shake=.34;note(144,.42,.16,30,'sawtooth');burst(x,y+1,0,red);$('flash').style.opacity=1
  if(hp<=0)finish(false)
 }
+// L/R = diagonal volleys; drop = overhead; pinch leaves only the middle.
+const patterns=[
+ ['left','drop','left','shot','shot','shot','jump'],
+ ['right','pinch','left','drop','shot','shot','jump'],
+ ['drop','left','pinch','right','shot','shot','shot','jump'],
+ ['pinch','right','drop','right','pinch','shot','shot','shot','shot','jump']
+]
+let kingStep=0,kingRound=0
+function kingAttack(){
+ const pattern=patterns[kingRound],move=pattern[kingStep++]
+ if(kingStep===pattern.length){kingStep=0;kingRound=(kingRound+1)%patterns.length}
+ if(move==='shot'){
+  volley++
+  spawn('bolt',x,1.3,-38)
+  const fire=objects[objects.length-1]
+  fire.origin=boss.position.x;fire.target=x
+  note(150,.2,.1,440)
+  // Wait for the last shot to reach the player before starting the next windup.
+  shot=pattern[kingStep]==='jump'?1.2:bhp>8?.59:bhp>4?.52:.46
+  return
+ }
+ if(move==='jump'){
+  spawn('wall',0,0,-24)
+  shot=.85
+  return
+ }
+ const side=move==='pinch'?0:move==='drop'?(x>0?-1:1):move==='left'?1:-1
+ const duration=(bhp>8?1.19:bhp>4?1.10:1.06)-(side===0?.12:0)
+ const lanes=side?[ -6.6,-3.7,-.8,2.1 ].map(v=>v*side):[-6.6,-3.9,3.9,6.6]
+ const m=group()
+ const missiles=lanes.map(lane=>{
+  const mark=warning.clone(),ball=shard.clone()
+  mark.position.set(lane,.1,0)
+  m.add(mark,ball)
+  return {lane,mark,ball}
+ })
+ objects.push({m,kind:'ambush',move,side,missiles,duration,left:duration})
+ note(move==='drop'?640:310,.32,.11,72,'triangle')
+ shot=duration+.07
+}
 function play(dt){
  let old=dist,vel=stage===3?30:dist<courseLength()?19+dist*.006:26;dist+=vel*dt;speed.value+=vel*dt
  music(dt)
@@ -509,24 +566,13 @@ function play(dt){
  if(stage!==3&&old<155&&dist>=155)say(touch?'あかい さくは とびこえよう！':'「↑」で さくを とびこえよう！',2)
  if(old<courseLength()/2+10&&dist>=courseLength()/2+10)say(stage===3?'ここから もっと はやい！':stage===2?'ほしが きらきら！':'ゆうやけの みずべだよ！')
  if(old<courseLength()-40&&dist>=courseLength()-40)say(stage===3?'おにの おうが きた！':stage===2?'あおおにが きた！':'おおきな おにが きた！',2)
- if(old<courseLength()+10&&dist>=courseLength()+10)say(stage===3?'むらさきの ほのおは よこに よけろ！':'ひのたまを きって はねかえそう！',3)
+ if(old<courseLength()+10&&dist>=courseLength()+10)say(stage===3?'むらさきは よけろ！　あかは きれ！':'ひのたまを きって はねかえそう！',3)
  while(next<dist+108&&next<courseLength()-70)generate()
  if(dist>=courseLength()){
  shot-=dt
  if(shot<=0){
  if(stage===3){
-  volley++
-  spawn('bolt',x,1.3,-38);note(150,.24,.1,440)
-  if(volley%3===0){
-   // Last shot arrives at 1.19 s, flames at 2.55 s, hurdle at 3.25 s.
-   // Aim the next burst after the player has crossed to the safe side.
-   spawn('inferno',0,0,-76.5)
-   const flames=objects[objects.length-1]
-   flames.side=x>0?-1:1
-   flames.m.scale.x=flames.side
-   shot=2.68
-   spawn('wall',0,0,-97.5)
-  }else shot=bhp>8?.64:bhp>4?.54:.48
+  kingAttack()
  }else{
  shot=bhp>3?2.25:1.72;volley++
  spawn('bolt',x,1.3,-38);note(150,.36,.11,440)
@@ -536,6 +582,7 @@ function play(dt){
  }
  const turn=$('turn')
  turn.hidden=true
+ turn.classList.toggle('bossTurn',stage===3&&dist>=courseLength())
  if(stage===3){
   const gate=stormCourse.find(e=>e.kind==='pass'&&e.at>=dist-1.05)
   if(gate&&gate.at-dist<=36){
@@ -548,6 +595,12 @@ function play(dt){
  let cue=''
  for(let i=objects.length-1;i>=0;i--){
  let a=objects[i],p=a.m.position,k=a.kind,dx=abs(p.x-x),remove=false
+ if(k==='bolt'&&stage===3){
+  const travel=max(0,(-p.z-13.5)/24.5)
+  p.x=a.target+(a.origin-a.target)*travel
+  p.y=1.3+5.5*travel
+  dx=abs(p.x-x)
+ }
  const sweep=stage===3&&k==='demon'
  const inReach=sweep||dx<3.15
  const ready=stage===3?attack>.155:attack>0
@@ -556,20 +609,27 @@ function play(dt){
  if((k==='bolt'||k==='demon')&&inReach&&!ready&&p.z>(stage===3?(k==='bolt'?-13.5:-13):-9))cue=touch?'きる':'J きる'
  if(stage!==3&&k==='stone'&&dx<2.2)cue='↔ よける'
  }
- if(k==='inferno'){
-  p.z+=vel*dt
-  a.m.scale.y=1+.08*sin(t*14)
-  const safe=x*a.side>=3.6
-  if(p.z>=-40.5&&p.z<=1.05){
-   turn.hidden=false
-   turn.textContent=(a.side<0?'← ひだり':'みぎ →')+(safe?' ✓':'  −２♥')
-   turn.classList.toggle('safe',safe)
+ if(k==='ambush'){
+  a.left-=dt
+  const u=min(1,1-a.left/a.duration)
+  const safe=a.side?x*a.side>=3.6:abs(x)<2.45
+  turn.hidden=false
+  const direction=a.side===0?'→ まんなか ←':a.side<0?'← ひだり':'みぎ →'
+  turn.textContent=(a.move==='drop'?'うえから！ ':'')+direction+(safe?' ✓':'')
+  turn.classList.toggle('safe',safe)
+  for(const {lane,mark,ball} of a.missiles){
+   const fall=a.move==='drop',from=a.side?-a.side:Math.sign(lane)
+   const remain=1-u*u
+   ball.position.set(lane+(fall?0:from*14*remain),1.4+(fall?17:4)*remain,-(fall?4:19)*remain)
+   ball.rotation.z=from*u*6
+   mark.scale.setScalar(.88+.12*cos(18*u))
   }
-  if(abs(p.z)<1.05&&!safe){
-   damage(2);remove=true
+  if(a.left<=0){
+   for(const {lane} of a.missiles)burst(lane,1,0,0xd448ff,9)
+   if(!safe)damage(2)
+   remove=true
    if(state!=='play')return
   }
-  if(p.z>8)remove=true
  }else if(k==='back'){
  p.z-=dt*56;p.y+=(6-p.y)*dt*4;p.x+=(boss.position.x-p.x)*dt*5
  if(p.z< -32){bhp--;gain(500);shake=.28;burst(p.x,6,-31,gold,48);note(92,.57,.22,32);remove=true;if(!bhp){score+=hp*1000;finish(true);return}}
@@ -604,10 +664,22 @@ function play(dt){
 function draw(){
  let intro=state==='intro',portrait=cam.aspect<1,bob=.05*sin(t*6),drift=speed.value
  skyTime.value=t;dusk.value=stage>=2?1:state==='clear'?0:min(1,max(0,(dist-500)/680));scene.fog.color.set(0xffe8ca).lerp(new T.Color(stage===3?0xcb677a:stage===2?0x798aca:0xb78aa6),dusk.value)
- for(let i=0;i<5;i++)gates[i].position.z=10-((i*48+28-drift%240+240)%240)
+ for(let i=0;i<5;i++){gates[i].visible=stage!==3||dist<courseLength()-90;gates[i].position.z=10-((i*48+28-drift%240+240)%240)}
  for(let o of islands)o.position.z=12-((o.userData.z+12-drift%256+256)%256)
  let show=dist>courseLength()-90&&bhp>0;boss.visible=show
- if(show){boss.position.set(4*sin(t*1.3),7+sin(2*t),-38-max(0,courseLength()-dist));halo.rotation.z=t*.62;king.rotation.z=blueFace.rotation.z=face.rotation.z=sin(t)*.14}
+ const crowned=stage===3&&!!kingArt
+ king.visible=stage===3&&!crowned
+ halo.visible=!crowned
+ if(kingArt)kingArt.visible=crowned&&!!renderer.isWebGLRenderer
+ if(show){
+  const close=crowned?1-min(1,max(0,courseLength()-dist)/90):0
+  boss.position.set((4-close*1.5)*sin(t*1.3),7+close*2+sin(2*t),-38+close*6-max(0,courseLength()-dist))
+  halo.rotation.z=t*.62;king.rotation.z=blueFace.rotation.z=face.rotation.z=sin(t)*.14
+  if(crowned){
+   kingArt.rotation.z=.046*sin(t*2)
+   kingArt.material.color.setScalar(1+shake*2)
+  }
+ }
  hero.position.set(intro?(portrait?.42:min(3.9,cam.aspect*1.72)):x,.17+y+bob,0)
  hero.visible=state==='dead'||hurt<=0||Math.floor(t*12)%3!==0
  hero.rotation.set(-vy*.013,intro?-.85:Math.PI-vx*.025,-vx*.023+sin(t*3)*.035)
@@ -633,7 +705,7 @@ function draw(){
  petals.instanceMatrix.needsUpdate=true
  let j=shake*.47
  cam.position.set(intro?0:x*.74+(r()-.5)*j,intro?(portrait?3.97:2.63):5.4+y*.42+(r()-.5)*j,intro?(portrait?6.8:6.6):8.2)
- cam.rotation.set(intro?(portrait?-.055:-.115):-.29,0,-vx*.003)
+ cam.rotation.set(intro?(portrait?-.055:-.115):crowned&&show&&!portrait?-.105:-.29,0,-vx*.003)
  if(renderer.isWebGLRenderer)reflect()
  renderer.render(scene,cam)
 }
@@ -679,7 +751,7 @@ function software(){
  rect(a,b,4+q*(16+i%65),1+3*q,abs(a-sx)<F*(.05+q*.27)?'#fff6caaa':i%2?'#baffff46':'#1145741d')}
  for(let o of [...gates,...islands]){
  let z=cam.position.z-o.position.z;if(z<3)continue
- let isGate=gates.includes(o)
+ if(!o.visible)continue;let isGate=gates.includes(o)
  for(let side of isGate?[-9,9]:[0]){
  let q=F/z,xx=W/2+(o.position.x+side-cam.position.x)*q,yy=horizon+cam.position.y*q
  let size=(isGate?.8:7)*q
@@ -691,6 +763,12 @@ function software(){
  }
  g.globalAlpha=1
  }
+ }
+ if(stage===3&&boss.visible&&kingArt){
+  v.setFromMatrixPosition(kingArt.matrixWorld).applyMatrix4(cam.matrixWorldInverse)
+  const q=-F/v.z,size=q*19
+  g.save();g.translate(W/2+v.x*q,H/2-v.y*q);g.rotate(-kingArt.rotation.z)
+  g.drawImage(portraitArt,-size/2,-size/2,size,size);g.restore()
  }
  let pitchSin=sin(cam.rotation.x),pitchCos=cos(cam.rotation.x);let image=g.getImageData(0,0,W,H),pixels=new Uint32Array(image.data.buffer),depth=new Float32Array(W*H),nm=new T.Matrix3
  function add(o){
