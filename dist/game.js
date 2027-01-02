@@ -244,6 +244,16 @@ for(let j=-1;j<=1;j++){rock(stone,ink,j*.84,.1,0,1.31,j?2.4:4.4,1.6,-.3*j);rock(
 bake(stone)
 let bolt=group();rock(bolt,0xff3319,0,0,0,1,1,1.4);rock(bolt,0xfff1a8,0,0,.63,.61,.61,.91);mesh(bolt,new T.TorusGeometry(1.12,.1,6,22),orange,0,0,0,1,1,1);bake(bolt)
 for(let o of [wall,orb,demon,stone,bolt,heart])scene.remove(o)
+// One mirrored hitbox per curtain, even where multiple flames overlap.
+const inferno=new T.Group()
+for(let i=0;i<6;i++){
+ const u=2.25-i*1.9,h=5.8+1.3*cos(i*4)
+ spike(inferno,0x542080,u,h/2,0,1.34,h,1.2,.08*sin(i))
+ spike(inferno,0xe239fc,u,h*.35,.56,.96,h*.75,.87,-.12*cos(i))
+ spike(inferno,0xffcbff,u,h*.22,1,.6,h*.45,.54)
+}
+box(inferno,0xbc37ff,-2.5,.06,0,11.5,.16,2.6)
+bake(inferno)
 let wake=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xe0ffff,transparent:true,opacity:.83}),180),dummy=new T.Object3D;scene.add(wake);wake.frustumCulled=false
 let petals=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xff9ca6,side:T.DoubleSide}),340);scene.add(petals);petals.frustumCulled=false
 let motes=Array.from({length:340},()=>[r()*40-20,r()*16,r()*52,r()*5])
@@ -402,7 +412,7 @@ surface.onpointercancel=surface.onlostpointercapture=e=>{
 addEventListener('orientationchange',resetTouch)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()})
 function spawn(kind,u,h,z=-100){
- let m=({orb,demon,wall,stone,bolt,heart})[kind].clone();scene.add(m);m.position.set(u,h,z);objects.push({kind,m,h})
+ let m=({orb,demon,wall,stone,bolt,heart,inferno})[kind].clone();scene.add(m);m.position.set(u,h,z);objects.push({kind,m,h})
 }
 // The bell trail bends toward the safe side before each rock.
 function moonWave(id,z){
@@ -476,8 +486,8 @@ function generate(){
  wave++;next+=wave<12?39:33
 }
 function gain(n){score+=n*min(5,1+Math.floor(combo/8));combo++;if(stage!==3&&combo%20===0&&hp<5){hp++;say('ハートが ふえたよ！',.75)}}
-function damage(){
- if(hurt>0)return;hp--;combo=0;hurt=stage===3?.74:1.55;shake=.34;note(144,.42,.16,30,'sawtooth');burst(x,y+1,0,red);$('flash').style.opacity=1
+function damage(amount=1){
+ if(hurt>0)return;hp=max(0,hp-amount);combo=0;hurt=stage===3?.74:1.55;shake=.34;note(144,.42,.16,30,'sawtooth');burst(x,y+1,0,red);$('flash').style.opacity=1
  if(hp<=0)finish(false)
 }
 function play(dt){
@@ -499,18 +509,24 @@ function play(dt){
  if(stage!==3&&old<155&&dist>=155)say(touch?'あかい さくは とびこえよう！':'「↑」で さくを とびこえよう！',2)
  if(old<courseLength()/2+10&&dist>=courseLength()/2+10)say(stage===3?'ここから もっと はやい！':stage===2?'ほしが きらきら！':'ゆうやけの みずべだよ！')
  if(old<courseLength()-40&&dist>=courseLength()-40)say(stage===3?'おにの おうが きた！':stage===2?'あおおにが きた！':'おおきな おにが きた！',2)
- if(old<courseLength()+10&&dist>=courseLength()+10)say('ひのたまを きって はねかえそう！',3)
+ if(old<courseLength()+10&&dist>=courseLength()+10)say(stage===3?'むらさきの ほのおは よこに よけろ！':'ひのたまを きって はねかえそう！',3)
  while(next<dist+108&&next<courseLength()-70)generate()
  if(dist>=courseLength()){
  shot-=dt
  if(shot<=0){
  if(stage===3){
-  // Each burst ends with a wall 0.94 seconds after the last fireball.
   volley++
   spawn('bolt',x,1.3,-38);note(150,.24,.1,440)
-  if(volley%4===0){
-   spawn('wall',0,0,-66.2);shot=1.92
-  }else shot=bhp>8?.82:bhp>4?.68:.56
+  if(volley%3===0){
+   // Last shot arrives at 1.19 s, flames at 2.55 s, hurdle at 3.25 s.
+   // Aim the next burst after the player has crossed to the safe side.
+   spawn('inferno',0,0,-76.5)
+   const flames=objects[objects.length-1]
+   flames.side=x>0?-1:1
+   flames.m.scale.x=flames.side
+   shot=2.68
+   spawn('wall',0,0,-97.5)
+  }else shot=bhp>8?.64:bhp>4?.54:.48
  }else{
  shot=bhp>3?2.25:1.72;volley++
  spawn('bolt',x,1.3,-38);note(150,.36,.11,440)
@@ -537,14 +553,28 @@ function play(dt){
  const ready=stage===3?attack>.155:attack>0
  if(p.z< -1&&p.z> -vel*(stage===3?.58:.53)){
  if(k==='wall'&&y<.25)cue=touch?'とぶ':'↑ とぶ'
- if((k==='bolt'||k==='demon')&&inReach&&!ready&&p.z>(stage===3?(k==='bolt'?-12:-13):-9))cue=touch?'きる':'J きる'
+ if((k==='bolt'||k==='demon')&&inReach&&!ready&&p.z>(stage===3?(k==='bolt'?-13.5:-13):-9))cue=touch?'きる':'J きる'
  if(stage!==3&&k==='stone'&&dx<2.2)cue='↔ よける'
  }
- if(k==='back'){
+ if(k==='inferno'){
+  p.z+=vel*dt
+  a.m.scale.y=1+.08*sin(t*14)
+  const safe=x*a.side>=3.6
+  if(p.z>=-40.5&&p.z<=1.05){
+   turn.hidden=false
+   turn.textContent=(a.side<0?'← ひだり':'みぎ →')+(safe?' ✓':'  −２♥')
+   turn.classList.toggle('safe',safe)
+  }
+  if(abs(p.z)<1.05&&!safe){
+   damage(2);remove=true
+   if(state!=='play')return
+  }
+  if(p.z>8)remove=true
+ }else if(k==='back'){
  p.z-=dt*56;p.y+=(6-p.y)*dt*4;p.x+=(boss.position.x-p.x)*dt*5
  if(p.z< -32){bhp--;gain(500);shake=.28;burst(p.x,6,-31,gold,48);note(92,.57,.22,32);remove=true;if(!bhp){score+=hp*1000;finish(true);return}}
  }else{
- p.z+=dt*(k==='bolt'?25:vel)
+ p.z+=dt*(k==='bolt'?(stage===3?32:25):vel)
  if(k==='heart'){
   p.y=a.h+.18*sin(t*5)
   a.m.scale.setScalar(1+.08*sin(t*7))
